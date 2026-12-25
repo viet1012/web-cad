@@ -1,0 +1,50 @@
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  font-family: system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  background: #141414;
+  color: #e5eaf3;
+}
+body {
+  display: flex;
+  flex-direction: column;
+}
+#summary {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 0;
+  padding: 8px 14px;
+  font-size: 13px;
+  line-height: 1.5;
+  background: #1d1e1f;
+}
+#summary .add {
+  color: #3fce78;
+}
+#summary .del {
+  color: #ff7088;
+}
+#summary .mod {
+  color: #f0b94f;
+}
+#summary .more {
+  flex-basis: 100%;
+}
+#host {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+}
+/* Trang chỉ có tiếng Việt; hai bản đã chọn sẵn nên không mở file khác hay gõ lệnh ở đây */
+.ml-diff-lang-select,
+.ml-diff-open,
+.ml-cli-container {
+  display: none !important;
+}

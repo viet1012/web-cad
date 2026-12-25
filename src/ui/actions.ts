@@ -1,0 +1,129 @@
+import { AcApDocManager, AcEdOpenMode } from '@mlightcad/cad-simple-viewer'
+import { ElMessage, ElMessageBox } from 'element-plus'
+
+import { FORMATS, hasTarget, saveAgain, saveAs, type SaveFormat } from '../io/save'
+import { beginRestore, cancelRestore, currentTrack, warnHistory } from '../io/autosave'
+import { cleanDxf, dxfToDwg } from '../io/cadWorker'
+import { addVersion, history, KIND_LABEL, type Version, versionDxf, when } from '../io/history'
+import { baseName, currentDxf, download } from '../io/save'
+import { type CompareSide, state } from '../state'
+
+const nextPaint = () => new Promise(r => setTimeout(r, 30))
+const reason = (e: unknown) => (e instanceof Error ? e.message : String(e))
+
+export async function busy<T>(label: string, fn: () => Promise<T>): Promise<T | undefined> {
+  state.busy = label
+  await nextPaint()
+  try {
+    return await fn()
+  } catch (error) {
+    console.error(error)
+    ElMessage({ type: 'error', duration: 8000, showClose: true, message: `${label} không thành công: ${reason(error)}` })
+    return undefined
+  } finally {
+    state.busy = ''
+  }
+}
+
+export async function save() {
+  if (!hasTarget()) {
+    state.dialog = 'save'
+    return
+  }
+  if (await busy('Lưu bản vẽ', saveAgain)) ElMessage.success(`Đã lưu ${state.fileName}`)
+}
+
+export async function saveWith(name: string, format: SaveFormat) {
+  const saved = await busy('Lưu bản vẽ', () => saveAs(name, format))
+  if (saved) ElMessage.success(`Đã lưu ${saved}`)
+  return !!saved
+}
+
+export const run = (command: string) => AcApDocManager.instance.sendStringToExecute(command)
+export { FORMATS }
+
+export async function createVersion(note: string) {
+  const track = currentTrack()
+  if (!track) return
+  state.busy = 'Tạo mốc'
+  try {
+    const result = await addVersion(await track.drawing, 'manual', note.trim(), await currentDxf())
+    if (result === 'added') ElMessage.success('Đã tạo mốc')
+    else ElMessage.info(note.trim() ? 'Bản vẽ chưa đổi, đã ghi chú vào bản mới nhất' : 'Bản vẽ chưa đổi so với bản mới nhất')
+    history.open = true
+  } catch (error) {
+    warnHistory(error)
+  } finally {
+    state.busy = ''
+  }
+}
+
+const sideOf = async (v: Version): Promise<CompareSide> => ({
+  name: `${baseName(state.fileName)}.dxf`,
+  label: `${when(v.time)}${v.note ? `, ${v.note}` : `, ${KIND_LABEL[v.kind].toLowerCase()}`}`,
+  data: await versionDxf(v.id)
+})
+const currentSide = async (): Promise<CompareSide> => ({
+  name: `${baseName(state.fileName)}.dxf`,
+  label: 'Bản hiện tại',
+  data: await cleanDxf(await currentDxf())
+})
+
+/** So một bản với bản hiện tại, hoặc hai bản với nhau. Bản cũ luôn nằm bên trái. */
+export async function compareVersions(versions: Version[]) {
+  await busy('Chuẩn bị so sánh', async () => {
+    const [a, b] = [...versions].sort((x, y) => x.time - y.time)
+    state.compare = [await sideOf(a), b ? await sideOf(b) : await currentSide()]
+  })
+}
+
+export function compareWithFile() {
+  const input = document.createElement('input')
+  input.type = 'file'
+  input.accept = '.dwg,.dxf'
+  input.onchange = () => {
+    const file = input.files?.[0]
+    if (!file) return
+    void busy('Chuẩn bị so sánh', async () => {
+      state.compare = [{ name: file.name, label: file.name, data: await file.arrayBuffer() }, await currentSide()]
+    })
+  }
+  input.click()
+}
+
+export async function restoreVersion(v: Version) {
+  const ok = await ElMessageBox.confirm(
+    `Bản vẽ đang mở sẽ trở về nội dung lúc ${when(v.time)}. Trạng thái hiện tại được ghi vào lịch sử trước, nên bạn vẫn quay lại được.`,
+    'Khôi phục bản này?',
+    { confirmButtonText: 'Khôi phục', cancelButtonText: 'Huỷ' }
+  ).catch(() => false)
+  if (!ok) return
+  await busy('Khôi phục', async () => {
+    const track = currentTrack()
+    if (!track) return
+    const drawing = await track.drawing
+    await addVersion(drawing, 'manual', '', await currentDxf())
+    const dxf = await versionDxf(v.id)
+    const app = AcApDocManager.instance
+    const previous = app.curDocument
+    beginRestore(drawing, state.fileName)
+    const opened = await app.openDocument(`${baseName(state.fileName)}.dxf`, dxf, {
+      mode: AcEdOpenMode.Write,
+      minimumChunkSize: 1000
+    })
+    if (!opened) {
+      cancelRestore()
+      throw new Error('không mở được nội dung của bản này')
+    }
+    // Nội dung cũ đã nằm trong lịch sử, đóng lại để trả bộ nhớ.
+    if (app.curDocument !== previous && app.sessionFor(previous)) await app.closeDocument(previous)
+    await addVersion(drawing, 'restore', `Từ bản ${new Date(v.time).toLocaleString('vi-VN')}`, new Blob([dxf]))
+  })
+}
+
+export async function downloadVersion(v: Version) {
+  await busy('Tải về', async () => {
+    const stamp = new Date(v.time - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 16).replace('T', ' ').replace(':', 'h')
+    download(await dxfToDwg(new Blob([await versionDxf(v.id)]), 'AC1032'), `${baseName(state.fileName)} ${stamp}.dwg`)
+  })
+}

@@ -1,0 +1,108 @@
+<script setup lang="ts">
+import type { AcTrView2d } from '@mlightcad/cad-simple-viewer'
+import { defineAsyncComponent, ref, watch } from 'vue'
+import { registerDwgConverter } from './io/dwgConverter'
+import { history } from './io/history'
+import { resolveDataUrl } from './io/dataUrl'
+import { exportDxf } from './io/exportDxf'
+import { keepWorkingInBackground } from './perf/backgroundFrames'
+import { guardGraphics } from './perf/graphics'
+import { state } from './state'
+import CompareFrame from './ui/CompareFrame.vue'
+import HistoryPanel from './ui/HistoryPanel.vue'
+import PlotDialog from './ui/PlotDialog.vue'
+import SaveDialog from './ui/SaveDialog.vue'
+import StartScreen from './ui/StartScreen.vue'
+import TableDialog from './ui/TableDialog.vue'
+import TopBar from './ui/TopBar.vue'
+import { save } from './ui/actions'
+import { graphicsHooks } from './ui/graphicsNotices'
+import { installCoordinateKeys } from './ui/coordinateKeys'
+
+const Viewer = defineAsyncComponent(() => import('@mlightcad/cad-editor').then(m => m.MlCadViewer))
+const dataUrl = ref('')
+const file = ref<File>()
+
+keepWorkingInBackground()
+registerDwgConverter()
+installCoordinateKeys()
+const pendingUrl = resolveDataUrl()
+
+async function start(source: NonNullable<typeof state.source>) {
+  dataUrl.value = await pendingUrl
+  file.value = source.kind === 'file' ? source.file : undefined
+  state.fileName = source.kind === 'file' ? source.file.name : 'Bản vẽ mới'
+  state.source = source
+}
+
+async function created() {
+  const { AcApDocManager } = await import('@mlightcad/cad-simple-viewer')
+  const { registerCommands } = await import('./commands/register')
+  const { startAutosave, watchDocument } = await import('./io/autosave')
+  const app = AcApDocManager.instance
+  registerCommands()
+  const guard = () => app.curView && guardGraphics(app.curView as AcTrView2d, graphicsHooks)
+  guard()
+  const { layoutTabs, refreshLayoutTabs, rememberLayouts } = await import('./ui/layoutTabs')
+  app.events.documentActivated.addEventListener(args => {
+    if (layoutTabs.refreshing) return
+    guard()
+    rememberLayouts()
+    watchDocument(args.operationId)
+    state.ready = true
+  })
+  app.editor.events.commandEnded.addEventListener(refreshLayoutTabs)
+  startAutosave()
+  if (state.source?.kind === 'new') await app.newDocument()
+  else if (app.curDocument?.database && app.curDocument.fileName) {
+    watchDocument()
+    state.ready = true
+  }
+  if (import.meta.env.DEV || location.search.includes('debug')) Object.assign(window, { cad: app, cadState: state, cadExport: exportDxf })
+}
+
+// Đóng hộp thoại hoặc chạy xong thì trả bàn phím về bản vẽ để gõ lệnh được ngay.
+watch(
+  () => !state.dialog && !state.busy && !state.compare,
+  idle => {
+    if (idle) setTimeout(() => !state.dialog && document.querySelector<HTMLElement>('.ml-cad-container')?.focus(), 350)
+  }
+)
+
+watch(
+  () => history.open && state.ready,
+  open => document.documentElement.classList.toggle('history-open', open)
+)
+
+function home() {
+  if (state.dirty && !confirm('Bản vẽ có thay đổi chưa lưu. Vẫn về màn hình bắt đầu?')) return
+  state.dirty = false
+  location.reload()
+}
+
+window.addEventListener(
+  'keydown',
+  e => {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 's' && state.ready && !state.compare) {
+      e.preventDefault()
+      e.stopPropagation()
+      if (e.shiftKey) state.dialog = 'save'
+      else void save()
+    }
+  },
+  true
+)
+</script>
+
+<template>
+  <StartScreen v-if="!state.source" @new="start({ kind: 'new' })" @open="f => start({ kind: 'file', file: f })" />
+  <template v-else>
+    <TopBar @home="home" />
+    <Viewer locale="default" :local-file="file" :base-url="dataUrl" @create="created" />
+    <HistoryPanel v-if="history.open && state.ready" />
+    <CompareFrame v-if="state.compare" :data-url="dataUrl" />
+    <SaveDialog />
+    <PlotDialog />
+    <TableDialog />
+  </template>
+</template>

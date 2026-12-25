@@ -1,0 +1,121 @@
+import {
+  acapActiveSpace,
+  type AcApContext,
+  AcApDocManager,
+  AcEdCommand,
+  AcEdOpenMode,
+  AcEdPromptDistanceOptions,
+  AcEdPromptEntityOptions,
+  AcEdPromptIntegerOptions,
+  AcEdPromptKeywordOptions,
+  AcEdPromptPointOptions,
+  AcEdPromptSelectionOptions,
+  AcEdPromptStatus,
+  AcEdPromptStringOptions
+} from '@mlightcad/cad-simple-viewer'
+import type { AcDbEntity, AcGePoint3dLike } from '@mlightcad/data-model'
+
+const ed = () => AcApDocManager.instance.editor
+const same = (p: AcGePoint3dLike) => ({ x: p.x, y: p.y, z: p.z ?? 0 })
+
+/** Lệnh có chỉnh sửa bản vẽ: chỉ chạy ở chế độ ghi, gộp thành một bước Undo. */
+export abstract class WriteCommand extends AcEdCommand {
+  constructor() {
+    super()
+    this.mode = AcEdOpenMode.Write
+  }
+  protected warn(message: string) {
+    this.notify(message, 'warning')
+  }
+}
+
+export async function askPoint(message: string, base?: AcGePoint3dLike) {
+  const o = new AcEdPromptPointOptions(message)
+  if (base) {
+    o.useBasePoint = true
+    o.useDashedLine = true
+    o.basePoint = base as never
+  }
+  const r = await ed().getPoint(o)
+  return r.status === AcEdPromptStatus.OK && r.value ? same(r.value) : undefined
+}
+
+export async function askDistance(message: string, def?: number, base?: AcGePoint3dLike) {
+  const o = new AcEdPromptDistanceOptions(message)
+  o.allowZero = true
+  o.allowNegative = true
+  if (def !== undefined) {
+    o.defaultValue = def
+    o.useDefaultValue = true
+    o.allowNone = true
+  }
+  if (base) {
+    o.useBasePoint = true
+    o.basePoint = base as never
+  }
+  const r = await ed().getDistance(o)
+  if (r.status === AcEdPromptStatus.OK && r.value !== undefined) return r.value
+  return r.status === AcEdPromptStatus.None ? def : undefined
+}
+
+export async function askInteger(message: string, min: number, max: number) {
+  const r = await ed().getInteger(new AcEdPromptIntegerOptions(message, min, max))
+  return r.status === AcEdPromptStatus.OK ? r.value : undefined
+}
+
+/** Trả về undefined khi bấm Esc, '' khi bấm Enter bỏ trống. */
+export async function askString(message: string) {
+  const o = new AcEdPromptStringOptions(message)
+  o.allowSpaces = true
+  o.allowEmpty = true
+  const r = await ed().getString(o)
+  if (r.status === AcEdPromptStatus.OK) return r.stringResult ?? ''
+  return r.status === AcEdPromptStatus.None ? '' : undefined
+}
+
+export async function askKeyword<T extends string>(message: string, words: readonly T[], def: T) {
+  const o = new AcEdPromptKeywordOptions(message)
+  for (const w of words) {
+    const k = o.keywords.add(w, w, w)
+    if (w === def) o.keywords.default = k
+  }
+  o.allowNone = true
+  const r = await ed().getKeywords(o)
+  if (r.status === AcEdPromptStatus.OK || r.status === AcEdPromptStatus.Keyword) {
+    return (words.find(w => w === r.stringResult) ?? def) as T
+  }
+  return r.status === AcEdPromptStatus.None ? def : undefined
+}
+
+export async function askEntity(context: AcApContext, message: string) {
+  const r = await ed().getEntity(new AcEdPromptEntityOptions(message))
+  if (r.status !== AcEdPromptStatus.OK || !r.objectId) return undefined
+  const entity = context.doc.database.tables.blockTable.getEntityById(r.objectId)
+  return entity ? { entity, point: same(r.pickedPoint ?? { x: 0, y: 0, z: 0 }) } : undefined
+}
+
+/** Dùng các đối tượng đang chọn sẵn, nếu chưa có thì yêu cầu chọn. */
+export async function askSelection(context: AcApContext, message: string): Promise<AcDbEntity[]> {
+  const set = context.view.selectionSet
+  let ids = [...set.ids]
+  if (ids.length === 0) {
+    const o = new AcEdPromptSelectionOptions(message)
+    o.keywords.add('All', 'All', 'All')
+    const r = await ed().getSelection(o)
+    if (r.status === AcEdPromptStatus.Keyword) return selectable(context)
+    if (r.status !== AcEdPromptStatus.OK || !r.value) return []
+    ids = [...r.value.ids]
+  }
+  const table = context.doc.database.tables.blockTable
+  set.clear()
+  return ids.map(id => table.getEntityById(id)).filter((e): e is AcDbEntity => !!e)
+}
+
+/** Mọi đối tượng trong không gian đang mở, trừ layer bị khoá, tắt hoặc đóng băng. */
+function selectable(context: AcApContext): AcDbEntity[] {
+  const db = context.doc.database
+  const skip = new Set(
+    [...db.tables.layerTable.newIterator()].filter(l => l.isLocked || l.isOff || l.isFrozen).map(l => l.name.toUpperCase())
+  )
+  return [...acapActiveSpace(db).newIterator()].filter(e => !skip.has(e.layer.toUpperCase()))
+}

@@ -1,0 +1,40 @@
+[
+ {
+  "file": "LiberationSans-Regular.ttf",
+  "name": [
+   "Liberation Sans",
+   "LiberationSans",
+   "LiberationSans-Regular",
+   "arial",
+   "Arial",
+   "ARIAL",
+   "tahoma",
+   "Tahoma",
+   "verdana",
+   "Verdana",
+   "helvetica",
+   "calibri",
+   "segoe ui",
+   "simsun",
+   "SimSun",
+   "simkai",
+   "txt",
+   "TXT",
+   "simplex",
+   "SIMPLEX",
+   "romans",
+   "ROMANS",
+   "isocp",
+   "ISOCP",
+   "iso",
+   "standard",
+   "hztxt",
+   "gbcbig",
+   "msyh",
+   "times new roman",
+   ".vnarial",
+   "vni-helve"
+  ],
+  "type": "mesh"
+ }
+]

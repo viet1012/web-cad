@@ -1,0 +1,120 @@
+:root {
+  --topbar: 40px;
+  --history: min(340px, 100vw);
+  font-family: system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--el-bg-color-page);
+}
+/* Chừa chỗ cho thanh trên cùng */
+.ml-cad-viewer-container {
+  top: var(--topbar) !important;
+}
+.history-open .ml-cad-viewer-container {
+  right: var(--history) !important;
+}
+.topbar button,
+.history button,
+.start button,
+.form button {
+  font: inherit;
+  padding: 5px 12px;
+  border: 1px solid var(--el-border-color);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--el-text-color-primary);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.topbar button:hover:enabled,
+.history button:hover:enabled,
+.start button:hover:enabled,
+.form button:hover:enabled {
+  background: var(--el-fill-color);
+}
+.topbar button.primary,
+.history button.primary,
+.start button.primary,
+.form button.primary {
+  background: #1f6fd0;
+  border-color: #1f6fd0;
+  color: #fff;
+}
+.topbar button.primary:hover:enabled,
+.history button.primary:hover:enabled,
+.start button.primary:hover:enabled,
+.form button.primary:hover:enabled {
+  background: #185cb0;
+}
+.start button.big {
+  padding: 10px 18px;
+  font-size: 15px;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+button:focus-visible,
+.history input:focus-visible,
+.form :is(input, select, textarea):focus-visible {
+  outline: 2px solid var(--el-color-primary);
+  outline-offset: 1px;
+}
+.form {
+  color: var(--el-text-color-primary);
+  font-size: 14px;
+}
+.form label {
+  display: block;
+  margin-bottom: 12px;
+  flex: 1;
+}
+.form :is(input:not([type='checkbox']), select, textarea) {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 7px 9px;
+  font: inherit;
+  color: var(--el-text-color-primary);
+  background: var(--el-bg-color);
+  border: 1px solid var(--el-border-color);
+  border-radius: 5px;
+}
+.form td textarea:not([type='checkbox']) {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+.form .row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+  margin-top: 10px;
+}
+.form .check {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.form .wide {
+  width: 100%;
+}
+.form .hint {
+  margin: 0 0 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--el-text-color-regular);
+}
+.form .foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}

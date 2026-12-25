@@ -1,0 +1,229 @@
+import { AcApDocManager, type AcTrView2d } from '@mlightcad/cad-simple-viewer'
+import type { AcDbDatabase, AcDbEntityEventArgs } from '@mlightcad/data-model'
+import { ElMessage } from 'element-plus'
+
+import { state } from '../state'
+import { gzipDxf } from './cadWorker'
+import { tx } from './db'
+import { StaleExport } from './exportDxf'
+import { addVersion, drawingFor, gunzip, linkName, showHistory } from './history'
+import { backgroundDxf, isExporting } from './save'
+
+export interface Backup {
+  id: string
+  name: string
+  time: number
+  size: number
+  /** Nội dung nén. Để dạng Blob thì liệt kê danh sách không phải đọc cả nội dung. */
+  gz?: Blob
+  /** Bản ghi của phiên bản app trước đây */
+  dxf?: string | Uint8Array
+}
+
+const KEEP = 8
+const INTERVAL = 60_000
+/** Chờ người dùng ngơi tay chừng này rồi mới lưu nền. */
+const IDLE = 3000
+
+export async function listBackups(): Promise<Backup[]> {
+  try {
+    const all = await tx<Backup[]>('backups', 'readonly', s => s('backups').getAll())
+    return all.sort((a, b) => b.time - a.time)
+  } catch {
+    return []
+  }
+}
+
+export const removeBackup = (id: string) => tx('backups', 'readwrite', s => s('backups').delete(id))
+
+interface Track {
+  /** Số thứ tự lần mở; mở file khác trên cùng database thì theo dõi lại từ đầu. */
+  operation?: number
+  id: string
+  /** Mã bản vẽ trong kho lịch sử */
+  drawing: Promise<string>
+  name: string
+  version: number
+  /** Phiên bản đã có trong bản dự phòng. */
+  backedUp: number
+  dirty: boolean
+}
+
+let commandRunning = false
+let current: Track | undefined
+/** Bản lịch sử đang được mở lại vào khung vẽ. */
+let restoring: { drawing: string; name: string } | undefined
+
+export const currentTrack = () => current
+const tracks = new WeakMap<AcDbDatabase, Track>()
+
+function changed(track: Track) {
+  track.version++
+  track.dirty = true
+  if (track === current) state.dirty = true
+}
+
+/** Block ẩn *D của kích thước được dựng lại lúc hiển thị, không phải người dùng sửa. */
+function userEdit(db: AcDbDatabase, args: AcDbEntityEventArgs) {
+  return [args.entity].flat().some(e => {
+    const owner = db.getObjectById(e.ownerId) as { name?: string } | undefined
+    return !owner?.name?.toUpperCase().startsWith('*D')
+  })
+}
+
+/** Ghi nhận bản vẽ đang mở đã đổi. */
+export function markChanged() {
+  if (current) changed(current)
+}
+
+/** Ghi nhận bản vẽ đang mở đã được lưu ra file, đồng thời tạo một bản trong lịch sử. */
+export function markSaved(name: string, saved: { dxf: Blob; track?: Track; version?: number }) {
+  const { dxf, track } = saved
+  if (!track) return
+  track.name = name
+  // Sửa thêm trong lúc đang ghi file thì vẫn còn thay đổi chưa lưu.
+  if (track.version === saved.version) track.dirty = false
+  if (track === current) {
+    state.fileName = name
+    state.dirty = track.dirty
+  }
+  void track.drawing
+    .then(async drawing => {
+      await linkName(drawing, name)
+      await addVersion(drawing, 'save', '', dxf)
+    })
+    .catch(warnHistory)
+}
+
+export function warnHistory(error: unknown) {
+  console.error(error)
+  const full = (error as DOMException)?.name === 'QuotaExceededError'
+  ElMessage({
+    type: 'warning',
+    duration: 8000,
+    showClose: true,
+    message: full ? 'Trình duyệt hết chỗ lưu lịch sử. Hãy xoá bớt các bản cũ.' : `Không ghi được lịch sử: ${(error as Error)?.message ?? error}`
+  })
+}
+
+/** Lần kích hoạt tới là nội dung lấy từ lịch sử, không phải file mới. */
+export function beginRestore(drawing: string, name: string) {
+  restoring = { drawing, name }
+}
+export const cancelRestore = () => (restoring = undefined)
+
+/** Chờ bản vẽ hiện xong rồi ghi lại trạng thái lúc mở, để sau này so sánh. */
+async function recordOpened(track: Track) {
+  for (;;) {
+    await new Promise(r => setTimeout(r, 700))
+    // Đã sang bản vẽ khác hoặc người dùng đã sửa thì trạng thái lúc mở không còn nữa.
+    if (track !== current || track.version > 0) return
+    if (!commandRunning && !(AcApDocManager.instance.curView as AcTrView2d).isProcessingEntities) break
+  }
+  const at = track.version
+  try {
+    const dxf = await backgroundDxf(() => track !== current || track.version !== at, false)
+    await addVersion(await track.drawing, 'open', '', dxf)
+  } catch (error) {
+    if (!(error instanceof StaleExport)) throw error
+    // Người dùng vừa lưu xen vào mà chưa sửa gì thì ghi lại lần nữa; đã sửa thì thôi.
+    if (track === current && track.version === at) await recordOpened(track)
+  }
+}
+
+/** Theo dõi mọi thay đổi trên bản vẽ vừa được kích hoạt. */
+export function watchDocument(operation?: number) {
+  const doc = AcApDocManager.instance.curDocument
+  const db = doc.database
+  let track = tracks.get(db)
+  if (!track) {
+    const e = db.events
+    const touch = () => changed(tracks.get(db)!)
+    for (const event of [e.entityAppended, e.entityModified, e.entityErased]) {
+      event.addEventListener(args => userEdit(db, args) && touch())
+    }
+    for (const event of [e.layerAppended, e.layerErased]) event.addEventListener(touch)
+    e.layerModified.addEventListener(touch)
+  }
+  if (!track || (operation !== undefined && track.operation !== operation)) {
+    const from = restoring
+    restoring = undefined
+    track = {
+      operation,
+      id: crypto.randomUUID?.() ?? String(Date.now()),
+      drawing: from ? Promise.resolve(from.drawing) : drawingFor(doc.fileName),
+      name: from?.name ?? (doc.fileName || 'Bản vẽ mới'),
+      version: 0,
+      backedUp: 0,
+      // Bản vừa khôi phục khác với file trên máy cho tới khi được lưu.
+      dirty: !!from
+    }
+    tracks.set(db, track)
+    if (!from && doc.fileName) void recordOpened(track).catch(warnHistory)
+  }
+  current = track
+  state.fileName = track.name
+  state.dirty = track.dirty
+  state.autosavedAt = 0
+  const shown = track
+  void shown.drawing.then(async id => {
+    if (shown === current) await showHistory(id)
+  })
+}
+
+let backingUp = false
+
+export async function backupNow(): Promise<boolean> {
+  const track = current
+  if (backingUp || isExporting() || !state.ready || commandRunning || !track || track.version === track.backedUp) return false
+  backingUp = true
+  try {
+    const at = track.version
+    const dxf = await backgroundDxf(() => track !== current || track.version !== at, true)
+    const gz = new Blob([await gzipDxf(dxf)])
+    await tx('backups', 'readwrite', s =>
+      s('backups').put({ id: track.id, name: track.name, time: Date.now(), size: gz.size, gz } satisfies Backup)
+    )
+    track.backedUp = at
+    if (track === current) state.autosavedAt = Date.now()
+    for (const old of (await listBackups()).slice(KEEP)) await removeBackup(old.id)
+    return true
+  } catch (error) {
+    if (error instanceof StaleExport) return false
+    throw error
+  } finally {
+    backingUp = false
+  }
+}
+
+export async function backupDxf(b: Backup): Promise<BlobPart> {
+  return b.gz ? gunzip(b.gz) : (b.dxf as BlobPart)
+}
+
+export function startAutosave() {
+  const { editor } = AcApDocManager.instance
+  editor.events.commandWillStart.addEventListener(() => (commandRunning = true))
+  editor.events.commandEnded.addEventListener(() => (commandRunning = false))
+
+  let lastInput = 0
+  let lastBackup = performance.now()
+  for (const type of ['pointermove', 'pointerdown', 'wheel', 'keydown'])
+    window.addEventListener(type, () => (lastInput = performance.now()), { capture: true, passive: true })
+
+  const attempt = () =>
+    void backupNow()
+      .then(done => {
+        if (done) lastBackup = performance.now()
+      })
+      .catch(e => console.warn('Tự động lưu lỗi:', e))
+  setInterval(() => {
+    const now = performance.now()
+    if (now - lastBackup >= INTERVAL && now - lastInput >= IDLE) attempt()
+  }, 2000)
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) attempt()
+  })
+  window.addEventListener('beforeunload', e => {
+    if (state.dirty) e.preventDefault()
+  })
+}
