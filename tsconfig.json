@@ -3,7 +3,7 @@
     "target": "ES2022", "module": "ESNext", "moduleResolution": "bundler",
     "lib": ["ES2022", "DOM", "DOM.Iterable"], "strict": true, "skipLibCheck": true,
     "noUnusedLocals": true, "noUnusedParameters": true, "isolatedModules": true,
-    "types": ["vite/client", "node"], "noEmit": true, "allowJs": true
+    "types": ["vite/client", "node"], "noEmit": true, "allowImportingTsExtensions": true, "allowJs": true
   },
   "include": ["src"]
 }

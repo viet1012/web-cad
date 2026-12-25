@@ -6,6 +6,7 @@ import { AcApDocManager, AcApI18n, AcApOpenViewMode, AcEdOpenMode, type AcTrView
 import { diffDxf } from '../io/cadWorker'
 import { registerDwgConverter } from '../io/dwgConverter'
 import { exportDxf } from '../io/exportDxf'
+import { installReader } from '../io/source'
 import { keepWorkingInBackground } from '../perf/backgroundFrames'
 import { guardGraphics } from '../perf/graphics'
 import { vi } from './vi'
@@ -43,6 +44,7 @@ for (const type of ['dragover', 'drop']) {
 async function run(job: Job) {
   keepWorkingInBackground()
   registerDwgConverter()
+  installReader()
   AcApI18n.setCurrentLocale('en')
   acapRegisterDiffViewerI18n()
   AcApI18n.mergeLocaleMessage('en', { diffViewer: vi })

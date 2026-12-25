@@ -1,9 +1,9 @@
 /** Kho lưu trên trình duyệt: bản dự phòng, lịch sử phiên bản. */
-export type Store = 'backups' | 'versions' | 'contents' | 'names'
+export type Store = 'backups' | 'versions' | 'contents' | 'names' | 'originals'
 
 function open(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const r = indexedDB.open('web-cad', 2)
+    const r = indexedDB.open('web-cad', 3)
     r.onupgradeneeded = () => {
       const db = r.result
       if (!db.objectStoreNames.contains('backups')) db.createObjectStore('backups', { keyPath: 'id' })
@@ -12,6 +12,7 @@ function open(): Promise<IDBDatabase> {
         db.createObjectStore('contents', { keyPath: 'id' })
         db.createObjectStore('names', { keyPath: 'name' })
       }
+      if (!db.objectStoreNames.contains('originals')) db.createObjectStore('originals', { keyPath: 'id' })
     }
     r.onsuccess = () => {
       // Tab khác cần nâng cấp kho thì nhường, không chặn.
@@ -19,7 +20,7 @@ function open(): Promise<IDBDatabase> {
       resolve(r.result)
     }
     r.onerror = () => reject(r.error)
-    r.onblocked = () => reject(new Error('Hãy đóng các tab Web CAD khác rồi thử lại'))
+    r.onblocked = () => reject(new Error('Hãy đóng các tab CAD khác rồi thử lại'))
   })
 }
 

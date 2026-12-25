@@ -1,3 +1,5 @@
+import { fileURLToPath } from 'node:url'
+
 import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
 import { viteStaticCopy } from 'vite-plugin-static-copy'
@@ -15,7 +17,15 @@ export default defineConfig({
       ]
     })
   ],
-  resolve: { dedupe: ['vue', 'three', 'element-plus', '@mlightcad/data-model', '@mlightcad/cad-simple-viewer'] },
+  resolve: {
+    dedupe: ['vue', 'three', 'element-plus', '@mlightcad/data-model', '@mlightcad/cad-simple-viewer'],
+    alias: {
+      // Khi chạy dev, gói 1.9.0 trỏ mục này vào mã nguồn .ts nhưng bản phát hành không kèm đủ file, làm Vite thoát ngay.
+      '@mlightcad/cad-simple-viewer/file-open-panel': fileURLToPath(
+        new URL(`${lib}/cad-simple-viewer/dist/cad-simple-viewer-file-open-panel.js`, import.meta.url)
+      )
+    }
+  },
   worker: { format: 'es' },
   build: {
     target: 'es2022',

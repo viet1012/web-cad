@@ -11,6 +11,7 @@ npm install
 npm run dev      # vừa sửa code vừa xem
 npm run build    # tạo thư mục dist/
 npm start        # chạy bản đã build tại http://localhost:4173
+npm test         # kiểm tra đọc ghi DWG/DXF, bảng, layout (cần Node.js 22.18 trở lên)
 ```
 
 `dist/` là web tĩnh, chép lên IIS, Nginx hay thư mục static của Spring Boot đều được.
@@ -36,16 +37,21 @@ vào file đã chọn, còn HTTP thường thì trình duyệt chỉ cho tải f
   Xoá dữ liệu trình duyệt là mất lịch sử; đổi máy hoặc đổi trình duyệt thì không thấy.
 - Hai file khác nhau nhưng trùng tên sẽ chung một lịch sử.
 - Mỗi bản vẽ giữ 40 bản không ghi chú gần nhất. Bản có ghi chú không tự xoá.
+- File gốc được cất nguyên từng byte mỗi khi mở, tải lại ở cuối tab History. Mỗi bản vẽ giữ bản cũ nhất
+  và 2 bản mới nhất, tổng cộng tối đa 20 file.
 - Trang so sánh chạy trong iframe `compare.html`. Nếu đặt sau Spring Security, cần cho phép
   `X-Frame-Options: SAMEORIGIN` (mặc định là DENY).
 
 ## Giới hạn đã biết
 
-- Đối tượng mà lõi không hỗ trợ có thể mất khi lưu. Luôn giữ file gốc.
-- Bảng được lưu thành block (nét và chữ), không phải đối tượng TABLE của AutoCAD.
-- `LAYOUT` không Undo được.
+- Sau khi mở file và sau khi lưu DWG, app đếm lại đối tượng theo loại và báo nếu thiếu. Phép đếm không thấy được
+  thay đổi bên trong một đối tượng, và không biết thứ mà bộ đọc DWG bỏ qua ngay từ đầu. Vẫn nên giữ file gốc.
+- `TABLE` tạo đối tượng TABLE thật. Bảng thành block (nét và chữ) trong hai trường hợp: lưu DWG 2000, hoặc bảng đã
+  bị `SCALE`, `MIRROR`. `TABLEDIT` không sửa bảng có ô gộp (trừ hàng tên bảng), ô chứa block, field hay chữ định dạng.
+- `LAYOUT` Undo được. Undo việc xoá layout thì layout trở lại nhưng màn hình vẫn ở Model.
 - Chưa có: dựng khối 3D, ràng buộc tham số, AutoLISP, dynamic block, nhiều người cùng sửa.
-- Tab AI chỉ hoạt động khi tự cấu hình mô hình; khi đó nội dung bản vẽ được gửi tới nhà cung cấp bạn chọn.
+- Tab AI chỉ hoạt động khi tự cấu hình mô hình. Trước khi gửi tới máy chủ ngoài mạng nội bộ, app hỏi lại, và nhớ
+  câu đồng ý tới khi đóng tab. Mô hình chạy trong máy hoặc mạng nội bộ thì không hỏi.
 
 ## Phông chữ
 
@@ -62,6 +68,8 @@ src/io/         mở, lưu, DWG, tự động lưu; exportDxf.ts dựa vào hàm
 src/ui/         thanh trên cùng, màn hình bắt đầu, hộp thoại
 src/perf/       chống đứng máy: chạy tiếp khi tab ẩn, tự vẽ lại khi card đồ hoạ nối lại
 src/compare/    trang so sánh hai bản vẽ
+src/ai/         hỏi trước khi gửi bản vẽ cho AI bên ngoài
+test/           kiểm tra tự động, chạy bằng npm test
 src/dwgio/      bộ đọc/ghi DWG đã biên dịch sang WebAssembly
 native/dwgio/   mã Rust của bộ đó
 ```

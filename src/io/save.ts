@@ -1,6 +1,9 @@
 import { AcApDocManager } from '@mlightcad/cad-simple-viewer'
 
-import { cleanDxf, dxfToDwg } from './cadWorker'
+import { ElNotification } from 'element-plus'
+
+import { cleanDxf, dxfToDwg, verifyDwg } from './cadWorker'
+import { describe } from './census'
 import { currentTrack, markSaved } from './autosave'
 import { exportAtOnce, exportDxf, StaleExport } from './exportDxf'
 
@@ -71,6 +74,20 @@ async function exportFile(format: SaveFormat) {
   return { ...shot, bytes }
 }
 
+/** Mở lại DWG vừa ghi (ở nền) để chắc rằng không có đối tượng nào bị rơi. */
+async function checkWritten(name: string, format: SaveFormat, dxf: Blob, bytes: ArrayBuffer) {
+  if (format.ext !== 'dwg') return
+  let message = ''
+  try {
+    const lost = await verifyDwg(dxf, new Blob([bytes]), format.version!)
+    if (Object.keys(lost).length) message = `File thiếu: ${describe(lost)}. Hãy lưu thêm một bản DXF, và giữ file gốc (tab History).`
+  } catch (error) {
+    console.error(error)
+    message = 'Không mở lại được file vừa ghi để kiểm tra. Hãy lưu thêm một bản DXF cho chắc.'
+  }
+  if (message) ElNotification({ type: 'warning', title: `Kiểm tra ${name}`, message, duration: 0 })
+}
+
 interface WritableHandle {
   name: string
   createWritable(): Promise<{ write(d: Blob): Promise<void>; close(): Promise<void> }>
@@ -94,6 +111,7 @@ async function writeTo(handle: WritableHandle, format: SaveFormat) {
   await writer.write(new Blob([bytes]))
   await writer.close()
   markSaved(handle.name, shot)
+  void checkWritten(handle.name, format, shot.dxf, bytes)
   return shot.track
 }
 
@@ -117,6 +135,7 @@ export async function saveAs(name: string, format: SaveFormat): Promise<string |
   const { bytes, ...shot } = await exportFile(format)
   download(bytes, fileName)
   markSaved(fileName, shot)
+  void checkWritten(fileName, format, shot.dxf, bytes)
   return fileName
 }
 

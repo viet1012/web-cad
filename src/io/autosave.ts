@@ -1,13 +1,16 @@
 import { AcApDocManager, type AcTrView2d } from '@mlightcad/cad-simple-viewer'
 import type { AcDbDatabase, AcDbEntityEventArgs } from '@mlightcad/data-model'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElNotification } from 'element-plus'
 
 import { state } from '../state'
-import { gzipDxf } from './cadWorker'
+import { gzipDxf, lostBetween } from './cadWorker'
+import { describe } from './census'
 import { tx } from './db'
 import { StaleExport } from './exportDxf'
 import { addVersion, drawingFor, gunzip, linkName, showHistory } from './history'
+import { keepOriginal, showOriginals } from './originals'
 import { backgroundDxf, isExporting } from './save'
+import { takeSource } from './source'
 
 export interface Backup {
   id: string
@@ -113,7 +116,7 @@ export function beginRestore(drawing: string, name: string) {
 export const cancelRestore = () => (restoring = undefined)
 
 /** Chờ bản vẽ hiện xong rồi ghi lại trạng thái lúc mở, để sau này so sánh. */
-async function recordOpened(track: Track) {
+async function recordOpened(track: Track, source?: Blob) {
   for (;;) {
     await new Promise(r => setTimeout(r, 700))
     // Đã sang bản vẽ khác hoặc người dùng đã sửa thì trạng thái lúc mở không còn nữa.
@@ -124,10 +127,19 @@ async function recordOpened(track: Track) {
   try {
     const dxf = await backgroundDxf(() => track !== current || track.version !== at, false)
     await addVersion(await track.drawing, 'open', '', dxf)
+    const lost = source ? await lostBetween(source, dxf) : {}
+    if (Object.keys(lost).length && track === current) {
+      ElNotification({
+        type: 'warning',
+        title: 'Có đối tượng app chưa đọc được',
+        message: `${describe(lost)}. Chúng sẽ không có trong file bạn lưu ra. File gốc tải lại được ở tab History.`,
+        duration: 0
+      })
+    }
   } catch (error) {
     if (!(error instanceof StaleExport)) throw error
     // Người dùng vừa lưu xen vào mà chưa sửa gì thì ghi lại lần nữa; đã sửa thì thôi.
-    if (track === current && track.version === at) await recordOpened(track)
+    if (track === current && track.version === at) await recordOpened(track, source)
   }
 }
 
@@ -135,6 +147,7 @@ async function recordOpened(track: Track) {
 export function watchDocument(operation?: number) {
   const doc = AcApDocManager.instance.curDocument
   const db = doc.database
+  const source = takeSource(db)
   let track = tracks.get(db)
   if (!track) {
     const e = db.events
@@ -159,7 +172,11 @@ export function watchDocument(operation?: number) {
       dirty: !!from
     }
     tracks.set(db, track)
-    if (!from && doc.fileName) void recordOpened(track).catch(warnHistory)
+    if (!from && doc.fileName) {
+      const { drawing, name } = track
+      if (source) void drawing.then(id => keepOriginal(id, name, source).then(() => (track === current ? showOriginals(id) : undefined))).catch(warnHistory)
+      void recordOpened(track, source?.dxf).catch(warnHistory)
+    }
   }
   current = track
   state.fileName = track.name
@@ -167,7 +184,9 @@ export function watchDocument(operation?: number) {
   state.autosavedAt = 0
   const shown = track
   void shown.drawing.then(async id => {
-    if (shown === current) await showHistory(id)
+    if (shown !== current) return
+    await showHistory(id)
+    await showOriginals(id)
   })
 }
 

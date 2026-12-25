@@ -5,6 +5,7 @@ import { registerDwgConverter } from './io/dwgConverter'
 import { history } from './io/history'
 import { resolveDataUrl } from './io/dataUrl'
 import { exportDxf } from './io/exportDxf'
+import { installReader } from './io/source'
 import { keepWorkingInBackground } from './perf/backgroundFrames'
 import { guardGraphics } from './perf/graphics'
 import { state } from './state'
@@ -25,6 +26,7 @@ const file = ref<File>()
 
 keepWorkingInBackground()
 registerDwgConverter()
+installReader({ remember: true })
 installCoordinateKeys()
 const pendingUrl = resolveDataUrl()
 
@@ -51,7 +53,12 @@ async function created() {
     watchDocument(args.operationId)
     state.ready = true
   })
-  app.editor.events.commandEnded.addEventListener(refreshLayoutTabs)
+  const { leaveMissingLayout } = await import('./commands/layouts')
+  app.editor.events.commandEnded.addEventListener(() => {
+    leaveMissingLayout(app.curDocument.database)
+    refreshLayoutTabs()
+  })
+  void import('./ai/consent').then(m => m.guardAi()).catch(e => console.error('Không gắn được bước hỏi trước khi gửi AI:', e))
   startAutosave()
   if (state.source?.kind === 'new') await app.newDocument()
   else if (app.curDocument?.database && app.curDocument.fileName) {

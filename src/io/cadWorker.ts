@@ -1,4 +1,5 @@
 import type { CadRequest, CadResponse, StoredDigest } from './cad.worker'
+import type { Census } from './census'
 import type { Diff } from './digest'
 
 /** Chạy một việc trong worker riêng rồi giải phóng ngay để trả lại bộ nhớ WASM. */
@@ -25,4 +26,10 @@ export const gzipDxf = async (dxf: Blob) => (await run({ op: 'gzip', dxf })).buf
 export const pack = async (dxf: Blob, previous?: StoredDigest) =>
   (await run({ op: 'pack', dxf, previous })) as { buffer: ArrayBuffer; digest: ArrayBuffer; diff?: Diff }
 export const diffStored = async (from: StoredDigest, to: StoredDigest) => (await run({ op: 'diff', from, to })).diff!
+/** Đối tượng bị rơi khi ghi DWG. */
+export const verifyDwg = async (dxf: Blob, dwg: Blob, version: string): Promise<Census> =>
+  (await run({ op: 'verify', dxf, dwg, version })).lost!
+/** Đối tượng bị rơi giữa hai bản DXF. */
+export const lostBetween = async (before: Blob, after: Blob): Promise<Census> => (await run({ op: 'lost', before, after })).lost!
+export const archive = async (data: Blob) => (await run({ op: 'archive', data })) as { buffer: ArrayBuffer; hash: string }
 export const diffDxf = async (from: Blob, to: Blob) => (await run({ op: 'compare', from, to })).diff!

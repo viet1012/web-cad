@@ -1,4 +1,4 @@
-import { AcApDocManager, type AcApContext, type AcTrView2d } from '@mlightcad/cad-simple-viewer'
+import { AcApDocManager, type AcApContext, acapRunDatabaseEdit, type AcTrView2d } from '@mlightcad/cad-simple-viewer'
 import {
   acdbHostApplicationServices,
   type AcDbDatabase,
@@ -12,6 +12,7 @@ import {
 import { markChanged } from '../io/autosave'
 import { state } from '../state'
 import { refreshLayoutTabs } from '../ui/layoutTabs'
+import { createLayout, removeLayout, renameLayout } from './layouts'
 import { askKeyword, askPoint, askString, WriteCommand } from './prompt'
 
 export const PAPERS = { A4: [297, 210], A3: [420, 297], A2: [594, 420], A1: [841, 594], A0: [1189, 841] } as const
@@ -66,7 +67,7 @@ export function createSheet(db: AcDbDatabase, name: string, o: PlotOptions) {
   const { w, h } = sheetSize(o)
   const mm = unitToMm(db)
   const n = o.scale ?? fitScale(o, mm)
-  const { layout, btr } = manager().createLayout(name, db)
+  const { layout, btr } = createLayout(db, name)
   layout.plotPaperUnits = AcDbPlotPaperUnits.kMillimeters
   layout.plotPaperSize = new AcGePoint2d(w, h)
   layout.plotPaperMargins = { left: 0, right: 0, top: 0, bottom: 0 }
@@ -111,7 +112,9 @@ export async function plot(o: PlotOptions): Promise<void> {
   const base = `In ${o.paper} ${o.scale ? `1-${o.scale}` : 'vua kho'}`
   let name = base
   for (let i = 2; manager().layoutExists(name, db); i++) name = `${base} (${i})`
-  createSheet(db, name, o)
+  // Trang chỉ dùng để in rồi bỏ thì không ghi vào Undo.
+  if (o.keepLayout) acapRunDatabaseEdit(db, 'PLOT', () => void createSheet(db, name, o))
+  else createSheet(db, name, o)
   manager().setCurrentLayout(name, db)
   try {
     const { AcApPdfConvertor } = await import('@mlightcad/cad-pdf-plugin')
@@ -129,15 +132,6 @@ export async function plot(o: PlotOptions): Promise<void> {
     }
     refreshLayoutTabs()
   }
-}
-
-function removeLayout(db: AcDbDatabase, name: string) {
-  const layout = db.objects.layout.getAt(name)
-  if (!layout) return false
-  const btr = db.tables.blockTable.getIdAt(layout.blockTableRecordId)
-  if (!manager().deleteLayout(name, db)) return false
-  if (btr) db.tables.blockTable.remove(btr.name)
-  return true
 }
 
 const inPaper = (db: AcDbDatabase) => db.currentSpaceId !== db.tables.blockTable.modelSpace.objectId
@@ -215,7 +209,7 @@ export function modelBox(db: AcDbDatabase): Box {
   return Number.isFinite(box.minX) ? box : { minX: 0, minY: 0, maxX: 100, maxY: 100 }
 }
 
-/** Thư viện không cho tạo layout bên trong một bước Undo, nên lệnh này không Undo được. */
+/** Tự ghi bước Undo quanh từng thay đổi, để chốt xong rồi mới chuyển tab. */
 export class LayoutCmd extends WriteCommand {
   constructor() {
     super()
@@ -230,7 +224,9 @@ export class LayoutCmd extends WriteCommand {
       const name = (await askString('Enter new layout name:'))?.trim()
       if (!name) return
       if (manager().layoutExists(name, db)) return this.warn('A layout with that name already exists.')
-      createSheet(db, name, { paper: 'A3', portrait: false, margin: 10, box: modelBox(db), mono: false, keepLayout: true })
+      const sheet: PlotOptions = { paper: 'A3', portrait: false, margin: 10, box: modelBox(db), mono: false, keepLayout: true }
+      acapRunDatabaseEdit(db, 'LAYOUT', () => void createSheet(db, name, sheet))
+      markChanged()
       manager().setCurrentLayout(name, db)
       fitView()
       return
@@ -240,13 +236,17 @@ export class LayoutCmd extends WriteCommand {
       const name = (await askString(`Enter new name for "${current}":`))?.trim()
       if (!name) return
       if (manager().layoutExists(name, db)) return this.warn('A layout with that name already exists.')
-      manager().renameLayout(current, name, db)
+      acapRunDatabaseEdit(db, 'LAYOUT', () => void renameLayout(db, current, name))
       markChanged()
       return
     }
     if (db.objects.layout.numEntries <= 2) return this.warn('A drawing needs at least one layout.')
     manager().setCurrentLayout('Model', db)
-    if (!removeLayout(db, current)) return this.warn('The layout could not be deleted.')
+    let removed = false
+    acapRunDatabaseEdit(db, 'LAYOUT', () => {
+      removed = removeLayout(db, current)
+    })
+    if (!removed) return this.warn('The layout could not be deleted.')
     markChanged()
   }
 }

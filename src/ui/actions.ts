@@ -6,6 +6,7 @@ import { beginRestore, cancelRestore, currentTrack, warnHistory } from '../io/au
 import { cleanDxf, dxfToDwg } from '../io/cadWorker'
 import { addVersion, history, KIND_LABEL, type Version, versionDxf, when } from '../io/history'
 import { baseName, currentDxf, download } from '../io/save'
+import { originalFile } from '../io/originals'
 import { type CompareSide, state } from '../state'
 
 const nextPaint = () => new Promise(r => setTimeout(r, 30))
@@ -125,5 +126,12 @@ export async function downloadVersion(v: Version) {
   await busy('Tải về', async () => {
     const stamp = new Date(v.time - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 16).replace('T', ' ').replace(':', 'h')
     download(await dxfToDwg(new Blob([await versionDxf(v.id)]), 'AC1032'), `${baseName(state.fileName)} ${stamp}.dwg`)
+  })
+}
+
+export async function downloadOriginal(id: string) {
+  await busy('Tải file gốc', async () => {
+    const { name, data } = await originalFile(id)
+    download(data, name)
   })
 }

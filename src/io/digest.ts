@@ -1,3 +1,5 @@
+import { Lines } from './lines.ts'
+
 /** Dấu vân tay của bản vẽ, đủ để biết đối tượng nào thêm, xoá, sửa mà không phải mở lại bản vẽ. */
 export interface Digest {
   /** handle -> mã băm, chỉ gồm model space */
@@ -30,7 +32,7 @@ const SEED = 2166136261
 const PARTS = new Set(['VERTEX', 'SEQEND', 'ATTRIB'])
 
 export function digestDxf(dxf: string): Digest {
-  const lines = dxf.split(/\r?\n/)
+  const lines = new Lines(dxf)
   const out: Digest = { entities: {}, blocks: {}, layers: {}, sheets: SEED }
   let section = ''
   let table = ''
@@ -55,17 +57,19 @@ export function digestDxf(dxf: string): Digest {
     type = ''
   }
 
-  for (let i = 0; i + 1 < lines.length; i += 2) {
-    const code = Number(lines[i])
-    const value = lines[i + 1]
+  for (;;) {
+    const raw = lines.next()
+    const value = lines.next()
+    if (raw === undefined || value === undefined) break
+    const code = Number(raw)
     if (code === 0) {
       if (PARTS.has(value) && type) {
         hash = mix(hash, value)
         continue
       }
       flush()
-      if (value === 'SECTION') section = lines[i + 3] ?? ''
-      else if (value === 'TABLE') table = lines[i + 3] ?? ''
+      if (value === 'SECTION') section = lines.peek(1) ?? ''
+      else if (value === 'TABLE') table = lines.peek(1) ?? ''
       else if (value === 'ENDSEC') section = ''
       else if (value === 'ENDBLK') block = ''
       type = value
@@ -84,7 +88,7 @@ export function digestDxf(dxf: string): Digest {
       if (value.startsWith('*')) continue
     }
     if (isReference(code)) continue
-    hash = mix(mix(hash, lines[i].trim()), value)
+    hash = mix(mix(hash, raw.trim()), value)
   }
   flush()
   return out

@@ -2,8 +2,9 @@
 import { ElMessageBox } from 'element-plus'
 import { computed, ref, watch } from 'vue'
 import { deleteVersion, history, KIND_LABEL, setNote, type Version, when } from '../io/history'
+import { originals } from '../io/originals'
 import { state } from '../state'
-import { compareVersions, compareWithFile, createVersion, downloadVersion, restoreVersion } from './actions'
+import { compareVersions, compareWithFile, createVersion, downloadOriginal, downloadVersion, restoreVersion } from './actions'
 
 const note = ref('')
 const picked = ref<string[]>([])
@@ -83,6 +84,13 @@ function extra(v: Version) {
     </ol>
     <p v-else class="empty">Chưa có bản nào. Mỗi lần bạn lưu file hoặc bấm Tạo mốc, một bản sẽ xuất hiện ở đây.</p>
 
+    <section v-if="originals.list.length" class="originals">
+      <h3>File gốc, nguyên vẹn như lúc mở</h3>
+      <button v-for="o in originals.list" :key="o.id" :disabled="!!state.busy" @click="downloadOriginal(o.id)">
+        Tải {{ o.name }} <small>{{ when(o.time) }}</small>
+      </button>
+    </section>
+
     <footer>
       <template v-if="chosen.length === 1">
         <button class="primary" :disabled="!!state.busy" @click="compareVersions(chosen)">So với bản hiện tại</button>
@@ -101,6 +109,21 @@ function extra(v: Version) {
 </template>
 
 <style scoped>
+.originals {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--el-border-color);
+}
+.originals h3 {
+  margin: 0;
+  font-size: 13px;
+}
+.originals button {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
 .history {
   position: fixed;
   inset: var(--topbar) 0 0 auto;

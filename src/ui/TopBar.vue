@@ -17,7 +17,7 @@ const status = computed(() => {
 
 <template>
   <header class="topbar">
-    <button class="brand" title="Về màn hình bắt đầu" @click="emit('home')">Web CAD</button>
+    <button class="brand" title="Về màn hình bắt đầu" @click="emit('home')">CAD</button>
     <span class="name" :title="state.fileName">{{ state.fileName }}</span>
     <span class="status" role="status">{{ status }}</span>
     <span class="grow" />

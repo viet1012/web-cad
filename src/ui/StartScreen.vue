@@ -35,7 +35,7 @@ const size = (n: number) => (n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.ma
 <template>
   <main class="start" @dragover.prevent="over = true" @dragleave="over = false" @drop.prevent="take($event.dataTransfer?.files)">
     <section>
-      <h1>Web CAD</h1>
+      <h1>CAD</h1>
       <p>Mở, vẽ, sửa và lưu bản vẽ DWG, DXF ngay trên trình duyệt. File được xử lý trên máy bạn, không tải lên máy chủ.</p>
       <div class="drop" :class="{ over }">
         <div class="actions">
