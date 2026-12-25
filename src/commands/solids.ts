@@ -118,6 +118,7 @@ abstract class PrimitiveCommand extends SolidCommand {
     const r = await askSpot(message, {
       words,
       base: base && move(this.m, base),
+      corner: true,
       preview: preview && (p => {
         const b = preview(this.at(p))
         return b && this.lines(b)

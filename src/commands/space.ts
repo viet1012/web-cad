@@ -157,7 +157,7 @@ export function installSpaceInput() {
   }
 }
 
-type Exact = { exact?: boolean }
+type Exact = { exact?: boolean; free?: boolean }
 
 /** Hình xem trước chạy theo con trỏ. */
 class Preview<T> extends AcEdPreviewJig<T> {
@@ -188,14 +188,17 @@ export interface PointAsk {
   words?: readonly string[]
   /** Enter bỏ trống được chấp nhận. */
   empty?: boolean
+  /** Hỏi góc đối diện của hình chữ nhật: không khoá ngang, dọc. */
+  corner?: boolean
   preview?: (p: Vec) => ArrayLike<number> | undefined
 }
 export type PointAnswer = { point: Vec; word?: undefined } | { word: string; point?: undefined }
 
 /** Hỏi một điểm trong không gian. Esc trả về undefined; Enter bỏ trống trả về word = ''. */
-export async function askSpot(message: string, { base, words = [], empty, preview }: PointAsk = {}): Promise<PointAnswer | undefined> {
+export async function askSpot(message: string, { base, words = [], empty, corner, preview }: PointAsk = {}): Promise<PointAnswer | undefined> {
   const o = new AcEdPromptPointOptions(message)
   ;(o as Exact).exact = true
+  ;(o as Exact).free = corner
   if (base) {
     o.useBasePoint = o.useDashedLine = true
     o.basePoint = toPoint(base) as never

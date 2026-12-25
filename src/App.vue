@@ -43,11 +43,13 @@ async function created() {
   const { AcApDocManager } = await import('@mlightcad/cad-simple-viewer')
   const { registerCommands } = await import('./commands/register')
   const { installSpaceInput } = await import('./commands/space')
+  const { installOrtho } = await import('./commands/ortho')
   const { installSolidShading } = await import('./commands/solidMesh')
   const { startAutosave, watchDocument } = await import('./io/autosave')
   const app = AcApDocManager.instance
   registerCommands()
   installSpaceInput()
+  installOrtho()
   installSolidShading()
   const guard = () => app.curView && guardGraphics(app.curView as AcTrView2d, graphicsHooks)
   guard()

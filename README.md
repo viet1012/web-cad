@@ -29,7 +29,7 @@ vào file đã chọn, còn HTTP thường thì trình duyệt chỉ cho tải f
 | Dọn dẹp | `OVERKILL` (OK), `PURGE` (PU) |
 | Lịch sử (tab History) | `HISTORY` (HI) xem các phiên bản, `SAVEVERSION` (SV) tạo mốc có ghi chú, `COMPARE` so với file DWG/DXF khác |
 | Khối 3D (tab 3D) | xem mục Khối 3D bên dưới |
-| Nhập liệu | Gõ `100,50` và `100<45` ngay tại con trỏ; gõ `All` khi các lệnh trên yêu cầu chọn đối tượng |
+| Nhập liệu | `F8` bật/tắt Ortho (khoá ngang, dọc), bấm được cả khi đang vẽ; bật Ortho thì Polar tự tắt. Khi đó rê chuột theo hướng rồi gõ một số là chiều dài. Gõ `100,50` và `100<45` ngay tại con trỏ; gõ `All` khi các lệnh trên yêu cầu chọn đối tượng |
 
 Zoom hay kéo lạc mất bản vẽ thì bấm **Xem toàn bộ** ở thanh trên cùng, hoặc gõ `ZOOM` rồi chọn `Extents`.
 Bản vẽ có nét lạc ở rất xa thì chọn `Smart`.
