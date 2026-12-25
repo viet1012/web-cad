@@ -6,6 +6,7 @@ import { dwg_to_dxf, dxf_to_dwg, initSync } from '../src/dwgio/dwgio.js'
 import { keepEmbeddedBlocks } from '../src/io/embedded.ts'
 import { fixDxf } from '../src/io/fixDxf.ts'
 import { padUnicode, splitUnicode } from '../src/io/unicode.ts'
+import { convertSolids } from '../src/solid/dxfPayloads.ts'
 
 const file = (path: string) => readFileSync(new URL(path, import.meta.url))
 initSync({ module: file('../src/dwgio/dwgio_bg.wasm') })
@@ -25,6 +26,6 @@ export const toDxf = (db: AcDbDatabase) => db.dxfOut(undefined, 6) as string
 
 /** Đúng đường đi của app: xuất DXF, ghi DWG, rồi mở lại. */
 export function throughDwg(dxf: string, version: string) {
-  const dwg = dxf_to_dwg(new TextEncoder().encode(splitUnicode(fixDxf(dxf, { dwg: version }))), version)
+  const dwg = dxf_to_dwg(new TextEncoder().encode(splitUnicode(convertSolids(fixDxf(dxf, { dwg: version }), version))), version)
   return dwg_to_dxf(dwg)
 }

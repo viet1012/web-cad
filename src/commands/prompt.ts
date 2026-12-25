@@ -87,8 +87,33 @@ export async function askKeyword<T extends string>(message: string, words: reado
   return r.status === AcEdPromptStatus.None ? def : undefined
 }
 
+/**
+ * Trong lúc chọn đối tượng, Enter ở ô lệnh trống nghĩa là chọn xong.
+ * Thư viện báo "Invalid input" hoặc chạy lại lệnh trước.
+ */
+async function picking<T>(ask: () => Promise<T>) {
+  const relay = (e: KeyboardEvent) => {
+    const box = e.target
+    if ((e.key !== 'Enter' && e.key !== ' ') || e.isComposing) return
+    if (!(box instanceof HTMLInputElement) || !box.classList.contains('ml-cli-text') || box.value.trim()) return
+    e.preventDefault()
+    e.stopImmediatePropagation()
+    box.blur()
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))
+  }
+  document.addEventListener('keydown', relay, true)
+  try {
+    return await ask()
+  } finally {
+    document.removeEventListener('keydown', relay, true)
+  }
+}
+
+/** Trả về undefined khi bấm Enter hoặc Esc. */
 export async function askEntity(context: AcApContext, message: string) {
-  const r = await ed().getEntity(new AcEdPromptEntityOptions(message))
+  const o = new AcEdPromptEntityOptions(message)
+  o.allowNone = true
+  const r = await picking(() => ed().getEntity(o))
   if (r.status !== AcEdPromptStatus.OK || !r.objectId) return undefined
   const entity = context.doc.database.tables.blockTable.getEntityById(r.objectId)
   return entity ? { entity, point: same(r.pickedPoint ?? { x: 0, y: 0, z: 0 }) } : undefined
@@ -101,7 +126,7 @@ export async function askSelection(context: AcApContext, message: string): Promi
   if (ids.length === 0) {
     const o = new AcEdPromptSelectionOptions(message)
     o.keywords.add('All', 'All', 'All')
-    const r = await ed().getSelection(o)
+    const r = await picking(() => ed().getSelection(o))
     if (r.status === AcEdPromptStatus.Keyword) return selectable(context)
     if (r.status !== AcEdPromptStatus.OK || !r.value) return []
     ids = [...r.value.ids]
@@ -112,7 +137,7 @@ export async function askSelection(context: AcApContext, message: string): Promi
 }
 
 /** Mọi đối tượng trong không gian đang mở, trừ layer bị khoá, tắt hoặc đóng băng. */
-function selectable(context: AcApContext): AcDbEntity[] {
+export function selectable(context: AcApContext): AcDbEntity[] {
   const db = context.doc.database
   const skip = new Set(
     [...db.tables.layerTable.newIterator()].filter(l => l.isLocked || l.isOff || l.isFrozen).map(l => l.name.toUpperCase())

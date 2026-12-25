@@ -14,6 +14,7 @@ import { state } from '../state'
 import { refreshLayoutTabs } from '../ui/layoutTabs'
 import { createLayout, removeLayout, renameLayout } from './layouts'
 import { askKeyword, askPoint, askString, WriteCommand } from './prompt'
+import { showAll } from './zoom'
 
 export const PAPERS = { A4: [297, 210], A3: [420, 297], A2: [594, 420], A1: [841, 594], A0: [1189, 841] } as const
 export type Paper = keyof typeof PAPERS
@@ -58,7 +59,7 @@ export function fitScale(o: Pick<PlotOptions, 'paper' | 'portrait' | 'margin' | 
 }
 
 /** Đưa cả tờ giấy vào khung nhìn. */
-const fitView = () => setTimeout(() => (AcApDocManager.instance.curView as AcTrView2d).zoomToFitDrawing(), 100)
+const fitView = () => setTimeout(() => (AcApDocManager.instance.curView as AcTrView2d).zoomToFitDrawing(0, undefined, () => showAll()), 100)
 
 const manager = () => acdbHostApplicationServices().layoutManager
 

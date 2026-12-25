@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { history } from '../io/history'
 import { state } from '../state'
+import { showAll } from '../commands/zoom'
 import { run, save } from './actions'
 
 const emit = defineEmits<{ (e: 'home'): void }>()
@@ -21,6 +22,7 @@ const status = computed(() => {
     <span class="name" :title="state.fileName">{{ state.fileName }}</span>
     <span class="status" role="status">{{ status }}</span>
     <span class="grow" />
+    <button :disabled="!state.ready" title="Đưa cả bản vẽ về giữa màn hình (lệnh ZOOM, chọn Extents)" @click="showAll()">Xem toàn bộ</button>
     <button :disabled="!!state.busy" :title="mac ? 'Lưu (Cmd+S)' : 'Lưu (Ctrl+S)'" class="primary" @click="save">Lưu</button>
     <button :disabled="!!state.busy" @click="run('saveas')">Lưu thành…</button>
     <button :disabled="!!state.busy" @click="run('plot')">In PDF</button>

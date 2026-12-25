@@ -8,6 +8,8 @@ export interface ExportOptions {
   isStale: () => boolean
   /** Chạy nền: nhường máy nhiều hơn cho thao tác của người dùng. */
   gentle?: boolean
+  /** Gọi giữa các lát; việc xuất chỉ đi tiếp khi hàm này xong. */
+  rest?: () => Promise<void>
 }
 
 /** Các bước xuất DXF bên trong thư viện (data-model 1.17.0), vốn chỉ được gọi liền một mạch. */
@@ -73,6 +75,7 @@ export async function exportDxf(db: AcDbDatabase, options: ExportOptions): Promi
   const pause = async () => {
     take()
     await breathe(options.gentle)
+    await options.rest?.()
     if (options.isStale()) throw new StaleExport()
     started = performance.now()
   }

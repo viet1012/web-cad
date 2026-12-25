@@ -2,6 +2,7 @@ import { AcApDocManager, type AcTrView2d } from '@mlightcad/cad-simple-viewer'
 import type { AcDbDatabase, AcDbEntityEventArgs } from '@mlightcad/data-model'
 import { ElMessage, ElNotification } from 'element-plus'
 
+import { idleFor, watchInput } from '../perf/idle'
 import { state } from '../state'
 import { gzipDxf, lostBetween } from './cadWorker'
 import { describe } from './census'
@@ -25,6 +26,9 @@ export interface Backup {
 
 const KEEP = 8
 const INTERVAL = 60_000
+/** Bản vẽ lớn mất cả phút để xuất, nên giãn ra theo thời gian xuất, nhưng không quá mức này. */
+const MAX_INTERVAL = 4 * 60_000
+const OVERDUE = 6 * 60_000
 /** Chờ người dùng ngơi tay chừng này rồi mới lưu nền. */
 const IDLE = 3000
 
@@ -49,6 +53,10 @@ interface Track {
   version: number
   /** Phiên bản đã có trong bản dự phòng. */
   backedUp: number
+  /** Lúc có thay đổi đầu tiên chưa nằm trong bản dự phòng. */
+  unsafeSince: number
+  /** Khoảng cách giữa hai lần sao lưu. */
+  interval: number
   dirty: boolean
 }
 
@@ -61,6 +69,7 @@ export const currentTrack = () => current
 const tracks = new WeakMap<AcDbDatabase, Track>()
 
 function changed(track: Track) {
+  if (track.version === track.backedUp) track.unsafeSince = performance.now()
   track.version++
   track.dirty = true
   if (track === current) state.dirty = true
@@ -72,6 +81,28 @@ function userEdit(db: AcDbDatabase, args: AcDbEntityEventArgs) {
     const owner = db.getObjectById(e.ownerId) as { name?: string } | undefined
     return !owner?.name?.toUpperCase().startsWith('*D')
   })
+}
+
+/**
+ * Khi vẽ lại toàn bộ, thư viện báo mọi đối tượng và layer cũ như thể vừa được thêm.
+ * Trả về hàm cho biết một thứ đã có từ trước lần vẽ lại đang chạy.
+ */
+function ignoreRedraw(db: AcDbDatabase) {
+  let running = 0
+  let known = new Set<string>()
+  const { regen } = db
+  db.regen = async function () {
+    const { blockTable, layerTable } = db.tables
+    if (!running++) known = new Set()
+    for (const block of blockTable.newIterator()) for (const e of block.newIterator()) known.add(e.objectId)
+    for (const layer of layerTable.newIterator()) known.add(layer.objectId)
+    try {
+      await regen.call(db)
+    } finally {
+      if (!--running) known = new Set()
+    }
+  }
+  return (item: { objectId: string }) => known.has(item.objectId)
 }
 
 /** Ghi nhận bản vẽ đang mở đã đổi. */
@@ -125,7 +156,7 @@ async function recordOpened(track: Track, source?: Blob) {
   }
   const at = track.version
   try {
-    const dxf = await backgroundDxf(() => track !== current || track.version !== at, false)
+    const dxf = await backgroundDxf(() => track !== current || track.version !== at)
     await addVersion(await track.drawing, 'open', '', dxf)
     const lost = source ? await lostBetween(source, dxf) : {}
     if (Object.keys(lost).length && track === current) {
@@ -152,10 +183,13 @@ export function watchDocument(operation?: number) {
   if (!track) {
     const e = db.events
     const touch = () => changed(tracks.get(db)!)
-    for (const event of [e.entityAppended, e.entityModified, e.entityErased]) {
-      event.addEventListener(args => userEdit(db, args) && touch())
-    }
-    for (const event of [e.layerAppended, e.layerErased]) event.addEventListener(touch)
+    const old = ignoreRedraw(db)
+    e.entityAppended.addEventListener(args => {
+      if (![args.entity].flat().every(old) && userEdit(db, args)) touch()
+    })
+    for (const event of [e.entityModified, e.entityErased]) event.addEventListener(args => userEdit(db, args) && touch())
+    e.layerAppended.addEventListener(args => old(args.layer) || touch())
+    e.layerErased.addEventListener(touch)
     e.layerModified.addEventListener(touch)
   }
   if (!track || (operation !== undefined && track.operation !== operation)) {
@@ -168,6 +202,8 @@ export function watchDocument(operation?: number) {
       name: from?.name ?? (doc.fileName || 'Bản vẽ mới'),
       version: 0,
       backedUp: 0,
+      unsafeSince: 0,
+      interval: INTERVAL,
       // Bản vừa khôi phục khác với file trên máy cho tới khi được lưu.
       dirty: !!from
     }
@@ -198,12 +234,17 @@ export async function backupNow(): Promise<boolean> {
   backingUp = true
   try {
     const at = track.version
-    const dxf = await backgroundDxf(() => track !== current || track.version !== at, true)
+    // Quá lâu chưa có bản dự phòng thì không nhường nữa, chấp nhận hơi giật để khỏi mất việc.
+    const urgent = () => performance.now() - track.unsafeSince > OVERDUE
+    const started = performance.now()
+    const dxf = await backgroundDxf(() => track !== current || track.version !== at, { gentle: true, urgent })
+    track.interval = Math.min(Math.max(INTERVAL, (performance.now() - started) * 5), MAX_INTERVAL)
     const gz = new Blob([await gzipDxf(dxf)])
     await tx('backups', 'readwrite', s =>
       s('backups').put({ id: track.id, name: track.name, time: Date.now(), size: gz.size, gz } satisfies Backup)
     )
     track.backedUp = at
+    track.unsafeSince = started
     if (track === current) state.autosavedAt = Date.now()
     for (const old of (await listBackups()).slice(KEEP)) await removeBackup(old.id)
     return true
@@ -224,10 +265,8 @@ export function startAutosave() {
   editor.events.commandWillStart.addEventListener(() => (commandRunning = true))
   editor.events.commandEnded.addEventListener(() => (commandRunning = false))
 
-  let lastInput = 0
+  watchInput()
   let lastBackup = performance.now()
-  for (const type of ['pointermove', 'pointerdown', 'wheel', 'keydown'])
-    window.addEventListener(type, () => (lastInput = performance.now()), { capture: true, passive: true })
 
   const attempt = () =>
     void backupNow()
@@ -236,8 +275,7 @@ export function startAutosave() {
       })
       .catch(e => console.warn('Tự động lưu lỗi:', e))
   setInterval(() => {
-    const now = performance.now()
-    if (now - lastBackup >= INTERVAL && now - lastInput >= IDLE) attempt()
+    if (performance.now() - lastBackup >= (current?.interval ?? INTERVAL) && idleFor() >= IDLE) attempt()
   }, 2000)
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) attempt()

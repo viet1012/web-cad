@@ -4,6 +4,7 @@ import { keepEmbeddedBlocks } from './embedded'
 import { installOwnerRepair } from './owners'
 import { installTableDxf } from './tableDxf'
 import { padUnicode } from './unicode'
+import { installSolids } from '../solid/entity'
 
 /** File người dùng vừa mở, giữ lại nguyên vẹn. */
 export interface Source {
@@ -33,6 +34,7 @@ export function installReader({ remember = false } = {}) {
   done = true
   installOwnerRepair()
   installTableDxf()
+  installSolids()
   const read = AcDbDatabase.prototype.read
   AcDbDatabase.prototype.read = async function (this: AcDbDatabase, data, options, type = AcDbFileType.DXF) {
     if (data instanceof ArrayBuffer) {

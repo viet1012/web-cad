@@ -5,6 +5,8 @@ import { ElNotification } from 'element-plus'
 import { cleanDxf, dxfToDwg, verifyDwg } from './cadWorker'
 import { describe } from './census'
 import { currentTrack, markSaved } from './autosave'
+import { untilIdle } from '../perf/idle'
+import { settleSolids } from '../solid/settle'
 import { exportAtOnce, exportDxf, StaleExport } from './exportDxf'
 
 export interface SaveFormat {
@@ -44,6 +46,7 @@ async function snapshot(): Promise<Snapshot> {
   turn++
   userExports++
   try {
+    await settleSolids(db)
     for (let i = 0; i < 3; i++) {
       const version = track?.version
       try {
@@ -62,10 +65,14 @@ async function snapshot(): Promise<Snapshot> {
 }
 export const currentDxf = async () => (await snapshot()).dxf
 
-/** Xuất ở chế độ nền: bỏ dở ngay khi người dùng sửa bản vẽ hoặc cần lưu. */
-export function backgroundDxf(isStale: () => boolean, gentle: boolean): Promise<Blob> {
+/** Xuất ở chế độ nền: tạm dừng khi người dùng đang thao tác, bỏ dở khi họ sửa bản vẽ hoặc cần lưu. */
+export async function backgroundDxf(changed: () => boolean, options: { gentle?: boolean; urgent?: () => boolean } = {}): Promise<Blob> {
   const mine = ++turn
-  return exportDxf(AcApDocManager.instance.curDocument.database, { gentle, isStale: () => mine !== turn || isStale() })
+  const isStale = () => mine !== turn || changed()
+  const rest = () => untilIdle(() => isStale() || !!options.urgent?.())
+  const db = AcApDocManager.instance.curDocument.database
+  await settleSolids(db)
+  return exportDxf(db, { gentle: options.gentle, isStale, rest })
 }
 
 async function exportFile(format: SaveFormat) {

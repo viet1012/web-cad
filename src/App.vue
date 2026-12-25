@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { AcTrView2d } from '@mlightcad/cad-simple-viewer'
 import { defineAsyncComponent, ref, watch } from 'vue'
+import { installZoomRepair } from './commands/zoom'
 import { registerDwgConverter } from './io/dwgConverter'
 import { history } from './io/history'
 import { resolveDataUrl } from './io/dataUrl'
@@ -28,6 +29,7 @@ keepWorkingInBackground()
 registerDwgConverter()
 installReader({ remember: true })
 installCoordinateKeys()
+installZoomRepair()
 const pendingUrl = resolveDataUrl()
 
 async function start(source: NonNullable<typeof state.source>) {
@@ -40,9 +42,13 @@ async function start(source: NonNullable<typeof state.source>) {
 async function created() {
   const { AcApDocManager } = await import('@mlightcad/cad-simple-viewer')
   const { registerCommands } = await import('./commands/register')
+  const { installSpaceInput } = await import('./commands/space')
+  const { installSolidShading } = await import('./commands/solidMesh')
   const { startAutosave, watchDocument } = await import('./io/autosave')
   const app = AcApDocManager.instance
   registerCommands()
+  installSpaceInput()
+  installSolidShading()
   const guard = () => app.curView && guardGraphics(app.curView as AcTrView2d, graphicsHooks)
   guard()
   const { layoutTabs, refreshLayoutTabs, rememberLayouts } = await import('./ui/layoutTabs')

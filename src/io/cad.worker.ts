@@ -4,6 +4,7 @@ import { type Diff, type Digest, diffDigests, digestDxf } from './digest'
 import { type Census, countEntities, missing } from './census'
 import { fixDxf } from './fixDxf'
 import { splitUnicode } from './unicode'
+import { convertSolids } from '../solid/dxfPayloads'
 
 /** Dấu vân tay đã nén; bản ghi trước đây lưu thẳng đối tượng. */
 export type StoredDigest = ArrayBuffer | Digest
@@ -48,7 +49,7 @@ async function handle(req: CadRequest): Promise<CadResponse> {
       return { buffer: dwg_to_dxf(new Uint8Array(req.data)).slice().buffer }
     case 'dxf2dwg':
       await loadDwg()
-      return { buffer: dxf_to_dwg(encode(splitUnicode(fixDxf(await req.dxf.text(), { dwg: req.version }))), req.version).slice().buffer }
+      return { buffer: dxf_to_dwg(encode(splitUnicode(convertSolids(fixDxf(await req.dxf.text(), { dwg: req.version }), req.version))), req.version).slice().buffer }
     case 'fixdxf':
       return { buffer: encode(fixDxf(await req.dxf.text())).buffer as ArrayBuffer }
     case 'gzip':
