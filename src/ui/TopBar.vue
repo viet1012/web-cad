@@ -18,7 +18,7 @@ const status = computed(() => {
 
 <template>
   <header class="topbar">
-    <button class="brand" title="Về màn hình bắt đầu" @click="emit('home')">CAD</button>
+    <button class="brand" title="Về màn hình bắt đầu" @click="emit('home')"><img src="./logo.svg" alt="" width="20" height="20" />S-CAD</button>
     <span class="name" :title="state.fileName">{{ state.fileName }}</span>
     <span class="status" role="status">{{ status }}</span>
     <span class="grow" />
@@ -46,8 +46,12 @@ const status = computed(() => {
   font-size: 13px;
 }
 .brand {
+  display: flex;
+  align-items: center;
+  gap: 7px;
   font-weight: 700;
   border-color: transparent;
+  white-space: nowrap;
 }
 .name {
   overflow: hidden;
