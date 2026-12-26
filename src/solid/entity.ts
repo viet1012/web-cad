@@ -121,6 +121,33 @@ function setLines(e: Inside, lines: Float64Array) {
   e._points = lines.length ? [new AcGePoint3d(box.min), new AcGePoint3d(box.max)] : []
 }
 
+const CACHES = ['_wireframe', '_points'] as const
+
+function settle(e: Modeler) {
+  const value = { configurable: true, enumerable: true, writable: true }
+  Object.defineProperty(e, '_wireframe', { ...value, value: new Float64Array() })
+  Object.defineProperty(e, '_points', { ...value, value: [] })
+}
+
+/** Dựng khung dây và kích thước ở lần đọc đầu tiên. */
+function postpone(e: Modeler, build: (e: Modeler) => void) {
+  for (const name of CACHES) {
+    Object.defineProperty(e, name, {
+      configurable: true,
+      enumerable: true,
+      get() {
+        settle(e)
+        build(e)
+        return e[name]
+      },
+      set(value) {
+        settle(e)
+        ;(e as unknown as Record<string, unknown>)[name] = value
+      }
+    })
+  }
+}
+
 let ask: ((e: AcDbEntity) => void) | undefined
 /** Được gọi khi màn hình cần tô bóng một khối chưa có bề mặt. */
 export const onMeshWanted = (f: typeof ask) => {
@@ -198,25 +225,31 @@ export function installSolids() {
   done = true
   const { rebuildGeometryCaches, dxfOutFields, subWorldDraw } = base
 
+  const build = (e: Modeler) => {
+    const brep = tryBrep(e)
+    const lines = brep && wireframe(brep)
+    // Không giữ lại: bản vẽ lớn có hàng nghìn khối.
+    known.delete(e)
+    if (lines?.length) setLines(e, lines)
+    else rebuildGeometryCaches.call(e as never)
+  }
+
+  // Phần lớn khối trong bản vẽ lớn nằm ở block không ai dùng, nên chỉ dựng khung dây khi có người cần tới.
   base.rebuildGeometryCaches = function (this: Modeler) {
     // SURFACE có thêm lưới riêng do thư viện vẽ.
-    if (this.dxfTypeName !== 'SURFACE' && (this._sabBytes?.length || this._acisData)) {
-      this._pendingTransform = undefined
-      const brep = tryBrep(this)
-      const lines = brep && wireframe(brep)
-      // Không giữ lại: bản vẽ lớn có hàng nghìn khối.
-      known.delete(this)
-      if (lines?.length) {
-        this._mesh = undefined
-        setLines(this, lines)
-        return
-      }
+    if (this.dxfTypeName === 'SURFACE' || !(this._sabBytes?.length || this._acisData)) {
+      settle(this)
+      return rebuildGeometryCaches.call(this as never)
     }
-    rebuildGeometryCaches.call(this as never)
+    this._pendingTransform = undefined
+    this._mesh = undefined
+    postpone(this, build)
   }
 
   base.transformBy = function (this: Modeler, matrix: AcGeMatrix3d) {
     if (matrix.equals(AcGeMatrix3d.IDENTITY)) return this
+    // Phải dựng xong khung dây ở chỗ cũ rồi mới dời.
+    void this._wireframe
     this._pendingTransform = matrix.clone().multiply(this._pendingTransform ?? AcGeMatrix3d.IDENTITY)
     const p = new AcGePoint3d()
     const moved = (x: number, y: number, z: number) => p.set(x, y, z).applyMatrix4(matrix)
@@ -243,6 +276,7 @@ export function installSolids() {
   }
 
   base.subWorldDraw = function (this: Modeler, renderer: { triangleMesh?: unknown; lineSegments(a: unknown, n: number, i: unknown): unknown }) {
+    void this._wireframe
     const shaded = !!renderer.triangleMesh && !acdbPreferMeshWireframe(renderer)
     if (shaded && this._mesh) {
       const drawn = subWorldDraw.call(this as never, renderer)

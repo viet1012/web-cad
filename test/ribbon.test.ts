@@ -29,7 +29,7 @@ test('nút ngoài danh sách thả xuống đều có icon', () => {
 
 test('không lệnh nào của app mất chỗ sau khi bỏ tab Tools+', () => {
   const placed = new Set(buttons.map(b => b.command))
-  const typedOnly = ['plotwindow', 'qsave', 'snap']
+  const typedOnly = ['plotwindow', 'qsave', 'snap', 'csvg']
   assert.deepEqual([...ours].filter(c => !placed.has(c) && !typedOnly.includes(c)), [])
 })
 

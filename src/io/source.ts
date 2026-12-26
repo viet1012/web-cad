@@ -3,7 +3,7 @@ import { AcDbDatabase, AcDbFileType } from '@mlightcad/data-model'
 import { keepEmbeddedBlocks } from './embedded'
 import { installOwnerRepair } from './owners'
 import { installTableDxf } from './tableDxf'
-import { padUnicode } from './unicode'
+import { padUnicode, withEncoding } from './unicode'
 import { installSolids } from '../solid/entity'
 
 /** File người dùng vừa mở, giữ lại nguyên vẹn. */
@@ -42,7 +42,10 @@ export function installReader({ remember = false } = {}) {
         const blob = new Blob([data])
         sources.set(this, type === AcDbFileType.DWG ? { data: blob, ext: 'dwg' } : { data: blob, ext: 'dxf', dxf: blob })
       }
-      if (type === AcDbFileType.DXF) data = padUnicode(data)
+      if (type === AcDbFileType.DXF) {
+        data = padUnicode(data)
+        options = withEncoding(data, options ?? {})
+      }
     }
     await read.call(this, data, options, type)
     keepEmbeddedBlocks(this)

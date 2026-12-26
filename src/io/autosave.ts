@@ -126,6 +126,8 @@ export function markSaved(name: string, saved: { dxf: Blob; track?: Track; versi
   track.written = saved.version ?? track.written
   if (track === current) {
     state.fileName = name
+    // Các lệnh xuất PDF, SVG, ảnh, HTML đặt tên file theo đây.
+    ;(AcApDocManager.instance.curDocument as unknown as { _fileName: string })._fileName = name
     state.dirty = track.dirty
   }
   if (auto && Date.now() - track.recordedAt < RECORD_EVERY) return

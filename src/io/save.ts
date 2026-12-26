@@ -195,6 +195,12 @@ export async function saveAs(name: string, format: SaveFormat): Promise<string |
   return fileName
 }
 
+/** Tải thêm một bản DXF; không tính là đã lưu bản vẽ. */
+export async function downloadDxf() {
+  const { dxf } = await snapshot()
+  download(await cleanDxf(dxf), `${baseName(state.fileName)}.dxf`)
+}
+
 export function download(data: ArrayBuffer | string, fileName: string) {
   const url = URL.createObjectURL(new Blob([data]))
   const a = document.createElement('a')

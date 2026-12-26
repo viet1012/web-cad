@@ -32,7 +32,7 @@ const tools = computed(() => {
       { icon: topIcons.open, label: `Mở file DWG, DXF (${key}+O)`, on: free, go: () => run('open') },
       { icon: topIcons.save, label: `Lưu (${key}+S)`, on: free, go: save, dirty: state.dirty },
       { icon: topIcons.saveAs, label: `Lưu thành… (${key}+Shift+S)`, on: free, go: () => run('saveas') },
-      { icon: topIcons.plot, label: `In ra PDF (${key}+P)`, on: free, go: () => run('plot') }
+      { icon: topIcons.plot, label: `In ra máy in hoặc PDF (${key}+P)`, on: free, go: () => run('plot') }
     ],
     [
       { icon: topIcons.undo, label: `Hoàn tác (${key}+Z)`, on: free && state.canUndo, go: () => run('undo') },

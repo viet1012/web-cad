@@ -78,6 +78,15 @@ thay đổi được ghi tiếp vào chính file đó, khoảng mỗi phút lúc
   Bấm Lưu thành công thì tự ghi chạy tiếp.
 - Các lần tự ghi chỉ vào lịch sử tối đa 15 phút một bản. Bấm Lưu thì luôn vào lịch sử.
 
+## Xuất file
+
+- DWG, DXF: `SAVEAS`. **File → Export to DXF** (`CDXF`) tải thêm một bản DXF, không tính là đã lưu.
+- In ra máy in hoặc PDF: `PLOT` (Ctrl+P), chọn ở ô "In ra". Trang web không đọc được danh sách máy in, nên máy in được chọn ở hộp thoại in của trình duyệt. Ở đó chọn đúng khổ giấy và tỉ lệ 100% thì bản in mới đúng tỉ lệ.
+- Ảnh: `PNGOUT`, `JPGOUT`, `BMPOUT`. SVG: `CSVG`. HTML xem được trong trình duyệt: `CHTML`.
+- PDF và SVG bỏ qua layer đang tắt, đóng băng hoặc không in. Tên file lấy theo tên bản vẽ đã lưu.
+- SVG và ảnh giữ màu nền đang dùng trên màn hình (đổi bằng `SWITCHBG`). SVG chỉ gồm phần Model.
+- `src/commands/exports.ts` sửa lỗi của bộ xuất trong MLightCAD 1.9.0; khi nâng cấp thư viện cần xem lại file này.
+
 ## Khối 3D
 
 | Nhóm | Lệnh |

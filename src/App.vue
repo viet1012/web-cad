@@ -53,6 +53,7 @@ async function created() {
   const { installPointInput } = await import('./commands/pointInput')
   const { installOverlay } = await import('./commands/overlay')
   const { installFunctionKeys } = await import('./commands/drafting')
+  const { installExports } = await import('./commands/exports')
   const { installSolidShading } = await import('./commands/solidMesh')
   const { startAutosave, watchDocument } = await import('./io/autosave')
   const app = AcApDocManager.instance
@@ -62,6 +63,7 @@ async function created() {
   installOrtho()
   installFunctionKeys()
   installOverlay()
+  installExports()
   guardLeaving()
   watchUndo()
   installSolidShading()

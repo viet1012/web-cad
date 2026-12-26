@@ -7,6 +7,8 @@ import { state } from '../state'
 import { busy, run } from './actions'
 
 const form = reactive({ paper: 'A3' as Paper, portrait: false, area: 'all' as 'all' | 'view' | 'window', scale: 'fit', custom: 30, margin: 10, mono: true, keepLayout: false })
+const PDF_ONLY = 'cad.plotPdf'
+const toPrinter = ref(localStorage.getItem(PDF_ONLY) !== '1')
 const SCALES = [1, 2, 5, 10, 20, 25, 50, 100, 200, 500, 1000]
 const box = ref<Box>({ minX: 0, minY: 0, maxX: 1, maxY: 1 })
 const unit = ref('mm')
@@ -61,16 +63,24 @@ const show = (n: number) => (n >= 10 ? Math.round(n) : Math.round(n * 100) / 100
 
 async function submit() {
   if (!valid.value) return
-  const options = { paper: form.paper, portrait: form.portrait, margin: form.margin, scale: wanted.value, box: { ...box.value }, mono: form.mono, keepLayout: form.keepLayout }
+  const options = { paper: form.paper, portrait: form.portrait, margin: form.margin, scale: wanted.value, box: { ...box.value }, mono: form.mono, keepLayout: form.keepLayout, toPrinter: toPrinter.value }
+  localStorage.setItem(PDF_ONLY, toPrinter.value ? '0' : '1')
   close()
-  await busy('Xuất PDF', () => plot(options))
+  await busy(options.toPrinter ? 'In' : 'Xuất PDF', () => plot(options))
 }
 </script>
 
 <template>
-  <el-dialog :model-value="state.dialog === 'plot'" title="In ra PDF" width="min(680px, 96vw)" append-to-body @open="opened" @close="state.dialog === 'plot' && close()">
+  <el-dialog :model-value="state.dialog === 'plot'" title="In bản vẽ" width="min(680px, 96vw)" append-to-body @open="opened" @close="state.dialog === 'plot' && close()">
     <form class="form split" @submit.prevent="submit">
       <div>
+        <label>
+          In ra
+          <select v-model="toPrinter">
+            <option :value="true">Máy in (chọn máy ở bước sau)</option>
+            <option :value="false">File PDF</option>
+          </select>
+        </label>
         <div class="row">
           <label>
             Khổ giấy
@@ -122,7 +132,7 @@ async function submit() {
       </figure>
       <div class="foot">
         <button type="button" @click="close">Huỷ</button>
-        <button class="primary" :disabled="!valid || !!state.busy">Xuất PDF</button>
+        <button class="primary" :disabled="!valid || !!state.busy">{{ toPrinter ? 'In…' : 'Xuất PDF' }}</button>
       </div>
     </form>
   </el-dialog>

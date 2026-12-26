@@ -7,7 +7,7 @@ import {
 
 import { dwgToDxf } from './cadWorker'
 import { noteDxf } from './source'
-import { padUnicode } from './unicode'
+import { padUnicode, withEncoding } from './unicode'
 
 /** Mở DWG: đổi sang DXF trong worker (acadrust, MPL-2.0) rồi đọc bằng bộ đọc DXF có sẵn. */
 class DwgConverter extends AcDbDatabaseConverter<null> {
@@ -25,7 +25,8 @@ class DwgConverter extends AcDbDatabaseConverter<null> {
     const reader = AcDbDatabaseConverterManager.instance.get(AcDbFileType.DXF)
     if (!reader) throw new Error('Thiếu bộ đọc DXF')
     // DWG 2000, 2004 cho ra DXF mã ANSI, đời sau là UTF-8. Bộ đọc tự nhận ra, ép một mã thì hỏng chữ có dấu.
-    await reader.read(padUnicode(dxf), db, { ...options, encoding: undefined })
+    const text = padUnicode(dxf)
+    await reader.read(text, db, withEncoding(text, { ...options, encoding: undefined }))
   }
 }
 

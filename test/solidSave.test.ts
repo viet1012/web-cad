@@ -167,3 +167,29 @@ test('vẽ: khung dây khi chưa có bề mặt, tô bóng khi đã có', () => 
   const [top, front, right] = [tone([0, 0, 1]), tone([0, -1, 0]), tone([1, 0, 0])]
   assert.ok(top - front > 0.08 && front - right > 0.08 && right > 0.3 && top <= 1)
 })
+
+test('khung dây chỉ dựng khi cần, và không lệch chỗ khi dời trước lúc dựng', async () => {
+  const waiting = (e: object) => !!Object.getOwnPropertyDescriptor(e, '_wireframe')?.get
+  const place = (e: ReturnType<typeof solidsOf>[number]) => {
+    const { min, max } = e.geometricExtents
+    return [min.x, min.y, min.z, max.x, max.y, max.z]
+  }
+  const same = (a: number[], b: number[]) => a.forEach((v, i) => near(v, b[i]))
+  const ready = solidsOf(await open(text))
+  const lazy = solidsOf(await open(text))
+  assert.ok(lazy.length && lazy.every(waiting), 'vừa đọc xong đã dựng')
+  lazy.forEach((e, i) => {
+    const before = place(ready[i])
+    assert.ok(!waiting(ready[i]))
+    const copy = e.clone() as typeof e
+    e.transformBy(new AcGeMatrix3d().makeTranslation(10, 20, 30))
+    same(place(e), before.map((v, k) => v + [10, 20, 30][k % 3]))
+    same(place(copy), before)
+  })
+})
+
+test('lưu bản vẽ chưa dựng khung dây nào vẫn đủ khối', async () => {
+  const back = solidsOf(await open(toDxf(await open(text))))
+  assert.deepEqual(back.map(e => facesOf(brepOf(e)).length), parts.map(p => facesOf(p).length))
+  back.forEach((e, i) => near(mass(brepOf(e)).volume, volumes[i]))
+})

@@ -11,6 +11,7 @@ import {
 
 import { markChanged } from '../io/autosave'
 import { state } from '../state'
+import { printPdf } from '../ui/printer'
 import { refreshLayoutTabs } from '../ui/layoutTabs'
 import { createLayout, removeLayout, renameLayout } from './layouts'
 import { askKeyword, askPoint, askString, WriteCommand } from './prompt'
@@ -35,6 +36,8 @@ export interface PlotOptions {
   box: Box
   mono: boolean
   keepLayout: boolean
+  /** Đưa thẳng tới máy in thay vì tải file PDF về. */
+  toPrinter?: boolean
 }
 
 /** Số mm trên một đơn vị bản vẽ, theo INSUNITS (0 = coi là mm). */
@@ -119,7 +122,9 @@ export async function plot(o: PlotOptions): Promise<void> {
   manager().setCurrentLayout(name, db)
   try {
     const { AcApPdfConvertor } = await import('@mlightcad/cad-pdf-plugin')
-    await new AcApPdfConvertor().convert(context, {
+    const convertor = new AcApPdfConvertor()
+    if (o.toPrinter) Object.assign(convertor, { downloadBytes: (bytes: Uint8Array, name: string) => printPdf(bytes, name, o) })
+    await convertor.convert(context, {
       exportLayouts: false,
       colorMode: o.mono ? 'monochrome' : 'color'
     })

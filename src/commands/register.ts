@@ -4,6 +4,7 @@ import { history } from '../io/history'
 import { state } from '../state'
 import { SpacingCmd } from './drafting'
 import { DivideCmd, DonutCmd, MeasureCmd, TextCmd } from './draw'
+import { SvgCmd } from './exports'
 import { FlatshotCmd } from './flatshot'
 import { icons } from './icons'
 import { AlignCmd, BreakCmd, LengthenCmd, MatchPropCmd, OverkillCmd } from './modify'
@@ -69,7 +70,7 @@ export const COMMANDS: Spec[] = [
   { name: 'lengthen', aliases: ['LEN'], label: 'Lengthen', tip: 'Change the length of lines, arcs and open polylines', cmd: () => new LengthenCmd() },
   { name: 'align', aliases: ['AL'], label: 'Align', tip: 'Move, rotate and scale objects to line up with others', cmd: () => new AlignCmd() },
   { name: 'matchprop', aliases: ['MA'], label: 'Match properties', tip: 'Copy layer, color and style from one object to others', cmd: () => new MatchPropCmd() },
-  { name: 'plot', aliases: ['PRINT'], label: 'Plot', tip: 'Print to PDF with paper size and scale', cmd: () => new PlotCmd() },
+  { name: 'plot', aliases: ['PRINT'], label: 'Plot', tip: 'Print to a printer or PDF with paper size and scale', cmd: () => new PlotCmd() },
   { name: 'layout', aliases: ['LO'], label: 'Layout', tip: 'Add, rename or delete a layout', cmd: () => new LayoutCmd() },
   { name: 'mview', aliases: ['MV'], label: 'Viewport', tip: 'Add a scaled viewport to a layout', cmd: () => new MviewCmd() },
   { name: 'overkill', aliases: ['OK'], label: 'Delete duplicates', tip: 'Delete duplicate objects', cmd: () => new OverkillCmd() },
@@ -108,6 +109,7 @@ export const COMMANDS: Spec[] = [
   { name: 'history', aliases: ['HI'], label: 'Version history', tip: 'Show earlier versions of this drawing', cmd: () => new HistoryCmd() },
   { name: 'saveversion', aliases: ['SV'], label: 'Save version', tip: 'Keep the current state as a version, with a note', cmd: () => new VersionCmd() },
   { name: 'compare', aliases: [], label: 'Compare with file', tip: 'Compare this drawing with another DWG or DXF file', cmd: () => new CompareCmd() },
+  { name: 'csvg', aliases: ['SVGOUT'], label: '', tip: 'Export the drawing as SVG', cmd: () => new SvgCmd() },
   { name: 'plotwindow', aliases: [], label: '', tip: 'Pick the area to plot', cmd: () => new PlotWindowCmd() },
   { name: 'snap', aliases: ['SN', 'GRID'], label: '', tip: 'Set the spacing of the grid (F7) and snap (F9)', cmd: () => new SpacingCmd() },
   { name: 'qsave', aliases: ['SAVE'], label: '', tip: 'Save the drawing', cmd: () => new SaveCmd() },

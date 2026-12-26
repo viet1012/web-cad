@@ -8,7 +8,11 @@ const backups = ref<Backup[]>([])
 const over = ref(false)
 const error = ref('')
 
-onMounted(async () => (backups.value = await listBackups()))
+onMounted(async () => {
+  backups.value = await listBackups()
+  // Tải sẵn khung vẽ trong lúc người dùng còn đang chọn file.
+  setTimeout(() => void import('@mlightcad/cad-editor').catch(() => undefined), 300)
+})
 
 function take(files?: FileList | null) {
   over.value = false
