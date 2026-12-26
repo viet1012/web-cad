@@ -1,6 +1,7 @@
 import { AcDbDatabase, AcDbFileType } from '@mlightcad/data-model'
 
 import { keepEmbeddedBlocks } from './embedded'
+import { installDimensionDxf } from './dimensions'
 import { installOwnerRepair } from './owners'
 import { installTableDxf } from './tableDxf'
 import { padUnicode, withEncoding } from './unicode'
@@ -34,6 +35,7 @@ export function installReader({ remember = false } = {}) {
   done = true
   installOwnerRepair()
   installTableDxf()
+  installDimensionDxf()
   installSolids()
   const read = AcDbDatabase.prototype.read
   AcDbDatabase.prototype.read = async function (this: AcDbDatabase, data, options, type = AcDbFileType.DXF) {

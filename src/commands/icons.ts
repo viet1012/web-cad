@@ -20,6 +20,7 @@ export const icons: Record<string, string> = {
   overkill: svg(`<path d="M4 7h12M4 11h12"/><path ${A} d="m15 15 5 5m0-5-5 5"/><path d="M4 15h7"/>`),
   purge: svg(`<path d="M5 7h14M10 4h4M7 7l1 13h8l1-13"/><path ${A} d="M10.5 11v5M13.5 11v5"/>`),
   history: svg(`<path d="M4 12a8 8 0 1 0 2.5-5.8L4 8.5M4 4v4.5h4.5"/><path ${A} d="M12 8v4.5l3 2"/>`),
+  revision: svg(`<path d="M4 4h7v16H4zM13 4h7v9"/><path ${A} d="m13 20 .6-2.6 5-5 2 2-5 5z"/>`),
   saveversion: svg(`<path d="M5 4h11l3 3v13H5zM8 4v5h7V4"/><path ${A} d="M12 12v5M9.5 14.5h5"/>`),
   compare: svg(`<path d="M10 4H4v16h6M14 4h6v16h-6"/><path ${A} d="M12 2v20"/><path d="M6.5 9h2M6.5 13h2M15.5 9h2"/>`),
   box: svg(`<path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/>`),

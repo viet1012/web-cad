@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { type Backup, backupDxf, listBackups, removeBackup } from '../io/autosave'
+import { ACCEPT } from '../io/pdf2cad'
+import { offer } from './scan'
 
 const emit = defineEmits<{ (e: 'new'): void; (e: 'open', file: File): void }>()
 const input = ref<HTMLInputElement>()
@@ -18,14 +20,16 @@ function take(files?: FileList | null) {
   over.value = false
   const file = files?.[0]
   if (!file) return
-  if (!/\.(dwg|dxf)$/i.test(file.name)) {
-    error.value = `"${file.name}" không phải file DWG hoặc DXF.`
-    return
+  error.value = ''
+  if (input.value) input.value.value = ''
+  try {
+    if (!offer(file)) emit('open', file)
+  } catch (e) {
+    error.value = (e as Error).message
   }
-  emit('open', file)
 }
 async function restore(b: Backup) {
-  const name = b.name.replace(/\.(dwg|dxf)$/i, '')
+  const name = b.name.replace(/( \(khôi phục\))*\.(dwg|dxf)$/i, '')
   emit('open', new File([await backupDxf(b)], `${name} (khôi phục).dxf`))
 }
 async function remove(b: Backup) {
@@ -40,14 +44,14 @@ const size = (n: number) => (n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.ma
   <main class="start" @dragover.prevent="over = true" @dragleave="over = false" @drop.prevent="take($event.dataTransfer?.files)">
     <section>
       <h1><img src="./logo.svg" alt="" width="44" height="44" />S-CAD</h1>
-      <p>Mở, vẽ, sửa và lưu bản vẽ DWG, DXF ngay trên trình duyệt. File được xử lý trên máy bạn, không tải lên máy chủ.</p>
+      <p>Mở, vẽ, sửa và lưu bản vẽ DWG, DXF ngay trên trình duyệt. File DWG, DXF được xử lý trên máy bạn, không tải lên máy chủ. PDF và ảnh scan thì nhờ dịch vụ pdf2cad chuyển thành bản vẽ.</p>
       <div class="drop" :class="{ over }">
         <div class="actions">
-          <button class="primary big" @click="input?.click()">Mở file DWG, DXF</button>
+          <button class="primary big" @click="input?.click()">Mở file</button>
           <button class="big" @click="emit('new')">Bản vẽ mới</button>
         </div>
-        <small>Hoặc kéo file thả vào đây</small>
-        <input ref="input" type="file" accept=".dwg,.dxf" hidden @change="take(($event.target as HTMLInputElement).files)" />
+        <small>Hoặc kéo file thả vào đây: DWG, DXF, PDF, TIF, PNG, JPG, BMP</small>
+        <input ref="input" type="file" :accept="ACCEPT" hidden @change="take(($event.target as HTMLInputElement).files)" />
       </div>
       <p v-if="error" class="error" role="alert">{{ error }}</p>
 

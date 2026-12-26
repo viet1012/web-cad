@@ -1,0 +1,205 @@
+/*
+ * Màn hình chờ của S-CAD, phủ lên phần tử có sẵn của thư viện (AcApProgress): con trỏ chữ thập vẽ dần
+ * khung chữ nhật quanh logo. Chỉ chuyển động bằng transform và opacity, vì hai thứ này vẫn chạy
+ * khi luồng chính đang bận đọc file. !important để thắng kiểu mà thư viện gắn thẳng vào phần tử.
+ */
+.ml-ccl-overlay {
+  --mark: 96px;
+  --grip: 8px;
+  --run: calc(var(--mark) - var(--grip));
+  --line: #4c9bec;
+}
+/* Có nền riêng để chữ dễ đọc cả khi bản vẽ đã hiện phía sau. Rộng cố định để không giật khi đổi chữ. */
+.ml-ccl-overlay .ml-ccl-wrapper {
+  width: min(320px, calc(100% - 32px));
+  padding: 28px 20px 20px;
+  background: var(--el-bg-color-overlay, #2f3845);
+  border: 1px solid var(--el-border-color, #526074);
+  border-radius: 6px;
+}
+/* Logo ở giữa, bốn ô grip ở góc và khung mờ đi qua tâm các ô. */
+.ml-ccl-overlay .ml-ccl-spinner-stage {
+  width: var(--mark) !important;
+  height: var(--mark) !important;
+  background:
+    url('./logo.svg') center / 52px no-repeat,
+    linear-gradient(var(--line) 0 0) 0 0 / var(--grip) var(--grip) no-repeat,
+    linear-gradient(var(--line) 0 0) 100% 0 / var(--grip) var(--grip) no-repeat,
+    linear-gradient(var(--line) 0 0) 100% 100% / var(--grip) var(--grip) no-repeat,
+    linear-gradient(var(--line) 0 0) 0 100% / var(--grip) var(--grip) no-repeat;
+  outline: 1px solid rgb(76 155 236 / 0.3);
+  outline-offset: calc(var(--grip) / -2);
+}
+/* Biểu tượng của thư viện: ẩn đi, chỉ mượn hai phần tử giả để làm cạnh dưới và cạnh trái. */
+.ml-ccl-overlay .ml-ccl-spinner-icon {
+  width: 100% !important;
+  height: 100% !important;
+  visibility: hidden;
+}
+.ml-ccl-overlay .ml-ccl-spinner-icon svg {
+  display: none;
+}
+.ml-ccl-overlay :is(.ml-ccl-spinner-stage, .ml-ccl-spinner-icon)::before,
+.ml-ccl-overlay :is(.ml-ccl-spinner-stage, .ml-ccl-spinner-icon)::after {
+  content: '';
+  position: absolute;
+  visibility: visible;
+  background: var(--line);
+  animation: 3.2s cubic-bezier(0.6, 0, 0.3, 1) infinite;
+}
+.ml-ccl-overlay .ml-ccl-spinner-stage::before,
+.ml-ccl-overlay .ml-ccl-spinner-icon::before {
+  left: calc(var(--grip) / 2);
+  width: var(--run);
+  height: 2px;
+}
+.ml-ccl-overlay .ml-ccl-spinner-stage::after,
+.ml-ccl-overlay .ml-ccl-spinner-icon::after {
+  top: calc(var(--grip) / 2);
+  width: 2px;
+  height: var(--run);
+}
+.ml-ccl-overlay .ml-ccl-spinner-stage::before {
+  top: calc(var(--grip) / 2 - 1px);
+  transform-origin: left;
+  animation-name: scad-edge-top;
+}
+.ml-ccl-overlay .ml-ccl-spinner-stage::after {
+  right: calc(var(--grip) / 2 - 1px);
+  transform-origin: top;
+  animation-name: scad-edge-right;
+}
+.ml-ccl-overlay .ml-ccl-spinner-icon::before {
+  bottom: calc(var(--grip) / 2 - 1px);
+  transform-origin: right;
+  animation-name: scad-edge-bottom;
+}
+.ml-ccl-overlay .ml-ccl-spinner-icon::after {
+  left: calc(var(--grip) / 2 - 1px);
+  transform-origin: bottom;
+  animation-name: scad-edge-left;
+}
+/* Con trỏ chữ thập 32px, ô vàng ở tâm, đặt sao cho tâm trùng tâm ô grip góc trên trái. */
+.ml-ccl-overlay .ml-ccl-spinner {
+  inset: calc(var(--grip) / 2 - 16px) auto auto calc(var(--grip) / 2 - 16px);
+  z-index: 1;
+  width: 32px;
+  height: 32px;
+  border: 0 !important;
+  border-radius: 0;
+  background:
+    linear-gradient(#ffc53d 0 0) center / 10px 10px no-repeat,
+    linear-gradient(var(--el-text-color-primary, #e5eaf3) 0 0) center / 100% 1px no-repeat,
+    linear-gradient(var(--el-text-color-primary, #e5eaf3) 0 0) center / 1px 100% no-repeat;
+  animation: scad-cursor 3.2s cubic-bezier(0.6, 0, 0.3, 1) infinite;
+}
+.ml-ccl-overlay .ml-ccl-message {
+  margin-top: 22px;
+  color: var(--el-text-color-primary, #e5eaf3);
+  line-height: 1.4;
+}
+
+/* Mỗi cạnh dài ra đúng lúc con trỏ đi qua nó, cả khung mờ đi trước khi vẽ lại. */
+@keyframes scad-cursor {
+  0% {
+    transform: translate(0, 0);
+  }
+  18%,
+  22% {
+    transform: translate(var(--run), 0);
+  }
+  40%,
+  44% {
+    transform: translate(var(--run), var(--run));
+  }
+  62%,
+  66% {
+    transform: translate(0, var(--run));
+  }
+  84%,
+  100% {
+    transform: translate(0, 0);
+  }
+}
+@keyframes scad-edge-top {
+  0% {
+    transform: scaleX(0);
+  }
+  18%,
+  100% {
+    transform: scaleX(1);
+  }
+  88% {
+    opacity: 1;
+  }
+  98%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes scad-edge-right {
+  0%,
+  22% {
+    transform: scaleY(0);
+  }
+  40%,
+  100% {
+    transform: scaleY(1);
+  }
+  88% {
+    opacity: 1;
+  }
+  98%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes scad-edge-bottom {
+  0%,
+  44% {
+    transform: scaleX(0);
+  }
+  62%,
+  100% {
+    transform: scaleX(1);
+  }
+  88% {
+    opacity: 1;
+  }
+  98%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes scad-edge-left {
+  0%,
+  66% {
+    transform: scaleY(0);
+  }
+  84%,
+  100% {
+    transform: scaleY(1);
+  }
+  88% {
+    opacity: 1;
+  }
+  98%,
+  100% {
+    opacity: 0;
+  }
+}
+/* Máy đặt giảm chuyển động: khung đứng yên, chỉ con trỏ sáng tối nhẹ để biết app còn chạy. */
+@media (prefers-reduced-motion: reduce) {
+  .ml-ccl-overlay :is(.ml-ccl-spinner-stage, .ml-ccl-spinner-icon)::before,
+  .ml-ccl-overlay :is(.ml-ccl-spinner-stage, .ml-ccl-spinner-icon)::after {
+    animation: none;
+  }
+  .ml-ccl-overlay .ml-ccl-spinner {
+    animation: scad-blink 2.4s ease-in-out infinite;
+  }
+}
+@keyframes scad-blink {
+  50% {
+    opacity: 0.35;
+  }
+}

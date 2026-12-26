@@ -49,6 +49,9 @@ html.dark:root {
   position: absolute;
   pointer-events: none;
 }
+.revision-overlay {
+  opacity: 0.6;
+}
 .history-open .ml-cad-viewer-container {
   right: var(--history) !important;
 }

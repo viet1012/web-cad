@@ -99,7 +99,7 @@ export const PANELS: Panel[] = [
   { id: 'scad-views3d', tab: 'view', title: '3D Views', buttons: large('viewtop', 'viewfront', 'viewright', 'viewse', '3dview', 'shadetoggle') },
 
   { id: 'scad-cleanup', tab: 'scad-manage', title: 'Cleanup', buttons: large('purge', 'overkill') },
-  { id: 'scad-versions', tab: 'scad-manage', title: 'Versions', buttons: large('history', 'saveversion', 'compare') },
+  { id: 'scad-versions', tab: 'scad-manage', title: 'Versions', buttons: large('history', 'saveversion', 'compare', 'revision') },
 
   { id: 'scad-plot', tab: 'scad-output', title: 'Plot', buttons: large('plot') },
   { id: 'scad-layouts', tab: 'scad-output', title: 'Layouts', buttons: large('layout', 'mview') },

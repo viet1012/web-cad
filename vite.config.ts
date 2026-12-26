@@ -5,7 +5,7 @@ import { promisify } from 'node:util'
 import { gzip } from 'node:zlib'
 
 import vue from '@vitejs/plugin-vue'
-import { defineConfig, type Plugin } from 'vite'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
 import { viteStaticCopy } from 'vite-plugin-static-copy'
 
 const lib = 'node_modules/@mlightcad'
@@ -37,8 +37,18 @@ function kernelWasm(): Plugin {
   }
 }
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   base: './',
+  // Dịch vụ pdf2cad đổi PDF, ảnh scan sang DXF. Đi qua đây để trình duyệt không chặn vì khác địa chỉ; server.mjs làm y như vậy.
+  server: {
+    proxy: {
+      '/pdf2cad/api': {
+        target: loadEnv(mode, process.cwd(), 'PDF2CAD_').PDF2CAD_URL || 'http://127.0.0.1:5020',
+        changeOrigin: true,
+        rewrite: path => path.replace(/^\/pdf2cad/, '')
+      }
+    }
+  },
   plugins: [
     vue(),
     kernelWasm(),
@@ -58,10 +68,29 @@ export default defineConfig({
       )
     }
   },
+  // Thư viện nạp khi cần mà không khai ở đây thì Vite chỉ phát hiện lúc đang dùng, dựng lại bộ đệm giữa chừng
+  // và làm hỏng trang đang mở (bấm nút không thấy gì). test/devDeps.test.ts kiểm tra danh sách này.
+  optimizeDeps: {
+    include: [
+      '@mlightcad/cad-diff-viewer',
+      '@mlightcad/cad-editor',
+      '@mlightcad/cad-editor/locale',
+      '@mlightcad/cad-llm-plugin',
+      '@mlightcad/cad-pdf-plugin',
+      '@mlightcad/cad-script-core',
+      '@mlightcad/cad-simple-viewer',
+      '@mlightcad/cad-svg-plugin',
+      '@mlightcad/data-model',
+      'element-plus',
+      'replicad-opencascadejs',
+      'three',
+      'vue'
+    ]
+  },
   worker: { format: 'es', plugins: () => [kernelWasm()] },
   build: {
     target: 'es2022',
     chunkSizeWarningLimit: 12000,
     rollupOptions: { input: { main: 'index.html', compare: 'compare.html' } }
   }
-})
+}))

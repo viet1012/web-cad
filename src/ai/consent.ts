@@ -1,7 +1,12 @@
+import { AcApDocManager } from '@mlightcad/cad-simple-viewer'
 import { ElMessageBox } from 'element-plus'
 
+import { installDefaultModel } from './defaultModel'
+import { closing, createDrawer, drawSection } from './draw'
+import { localAnswer } from './draw/answer'
+import { drawingSection, drawingText } from './drawingText'
 import { isLocalHost } from './host'
-import { rules, withRules } from './rules'
+import { rules, useBuiltin, withRules } from './rules'
 
 /** Máy chủ, kèm các quy tắc gửi theo, đã được đồng ý; chỉ nhớ tới khi đóng tab. */
 const allowed = new Set<string>()
@@ -23,9 +28,30 @@ async function ask(host: string, used: string[]) {
   return ok
 }
 
-/** Mọi yêu cầu AI đều đi qua đây, nên cũng là chỗ chèn quy tắc cho Agents. Mô hình chạy trong máy hoặc mạng nội bộ thì không hỏi. */
+/** Chữ trên bản vẽ đang mở. Đọc hỏng thì vẫn gửi câu hỏi như bình thường. */
+function openDrawing() {
+  try {
+    const db = AcApDocManager.instance.curDocument?.database
+    return db ? drawingSection(drawingText(db)) : ''
+  } catch (e) {
+    console.error('Không đọc được chữ trên bản vẽ cho Agents:', e)
+    return ''
+  }
+}
+
+/** Các câu người dùng đã hỏi trong cuộc trò chuyện gần nhất, để hàm vẽ biết họ nêu mã sản phẩm nào. */
+let asked: string[] = []
+function more(questions: string[]) {
+  asked = questions
+  return drawSection(rules.list) + openDrawing() + closing(rules.list, asked, AcApDocManager.instance.curDocument?.database)
+}
+
+/** Mọi yêu cầu AI đều đi qua đây, nên cũng là chỗ lược prompt và chèn quy tắc cho Agents. Mô hình chạy trong máy hoặc mạng nội bộ thì không hỏi. */
 const guarded: typeof fetch = async (input, init) => {
-  const { body, used } = withRules(init?.body, rules.list)
+  const { body, used } = withRules(init?.body, rules.list, more)
+  // Yêu cầu vẽ theo bảng đã đủ rõ thì app tự làm: đúng số, và không phải chờ mô hình.
+  const own = localAnswer(init?.body, rules.list, AcApDocManager.instance.curDocument?.database)
+  if (own) return own
   const url = new URL(input instanceof Request ? input.url : input, location.href)
   if (url.origin !== location.origin && !isLocalHost(url.hostname)) {
     // Nhiều yêu cầu cùng lúc thì chỉ hỏi một lần.
@@ -33,10 +59,16 @@ const guarded: typeof fetch = async (input, init) => {
     asking = answer
     if (!(await answer)) throw new Error('Bạn đã chọn không gửi dữ liệu ra ngoài.')
   }
-  return fetch(input, used.length ? { ...init, body: body as string } : init)
+  return fetch(input, body === init?.body ? init : { ...init, body: body as string })
 }
 
 export async function guardAi() {
-  const { acapLlmSetHttpTransport } = await import('@mlightcad/cad-llm-plugin')
-  acapLlmSetHttpTransport(guarded)
+  // Không có thư mục này (vừa tải mã nguồn về) thì danh sách rỗng.
+  useBuiltin(import.meta.glob<string>('/agent-rules/*.{md,txt,json}', { query: '?raw', import: 'default', eager: true }))
+  const llm = await import('@mlightcad/cad-llm-plugin')
+  llm.acapLlmSetHttpTransport(guarded)
+  // Script của Agents chạy ngay trong trang nên gọi được biến này; phần chặn của thư viện chỉ cấm window, document, fetch…
+  Object.assign(globalThis, { scad: createDrawer(() => rules.list, () => AcApDocManager.instance.curDocument?.database, () => asked) })
+  const { VITE_AI_URL: url, VITE_AI_MODEL: model, VITE_AI_CONTEXT: context } = import.meta.env
+  await installDefaultModel(llm, { url, model, context }).catch(e => console.error('Không khai báo được mô hình AI trong .env:', e))
 }

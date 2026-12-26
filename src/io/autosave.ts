@@ -74,6 +74,10 @@ let restoring: { drawing: string; name: string } | undefined
 export const currentTrack = () => current
 const tracks = new WeakMap<AcDbDatabase, Track>()
 
+let converted = ''
+/** Bản vẽ sắp mở vừa được chuyển từ PDF, ảnh scan: chưa nằm trong file nào trên máy nên tính là chưa lưu. */
+export const expectConverted = (name: string) => (converted = name)
+
 function changed(track: Track) {
   if (track.version === track.backedUp) track.unsafeSince = performance.now()
   track.version++
@@ -206,19 +210,21 @@ export function watchDocument(operation?: number) {
   if (!track || (operation !== undefined && track.operation !== operation)) {
     const from = restoring
     restoring = undefined
+    const fresh = !!converted && converted === doc.fileName
+    if (doc.fileName) converted = ''
     track = {
       operation,
       id: crypto.randomUUID?.() ?? String(Date.now()),
       drawing: from ? Promise.resolve(from.drawing) : drawingFor(doc.fileName),
       name: from?.name ?? (doc.fileName || 'Bản vẽ mới'),
       version: 0,
-      backedUp: 0,
-      written: from ? -1 : 0,
+      backedUp: fresh ? -1 : 0,
+      written: from || fresh ? -1 : 0,
       recordedAt: 0,
-      unsafeSince: 0,
+      unsafeSince: fresh ? performance.now() : 0,
       interval: INTERVAL,
       // Bản vừa khôi phục khác với file trên máy cho tới khi được lưu.
-      dirty: !!from
+      dirty: !!from || fresh
     }
     tracks.set(db, track)
     if (!from && doc.fileName) {

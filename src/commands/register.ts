@@ -41,6 +41,13 @@ class HistoryCmd extends WriteCommand {
     history.open = !history.open
   }
 }
+class RevisionCmd extends WriteCommand {
+  async execute() {
+    const { revision } = await import('../ui/revision')
+    if (revision.now) revision.open = !revision.open
+    else this.warn('There is no revised sheet yet. Ask the AI agent to draw a product, or type "đổi … thành …".')
+  }
+}
 class VersionCmd extends WriteCommand {
   async execute() {
     const { createVersion } = await import('../ui/actions')
@@ -115,6 +122,7 @@ export const COMMANDS: Spec[] = [
   { name: 'history', aliases: ['HI'], label: 'Version history', tip: 'Show earlier versions of this drawing', cmd: () => new HistoryCmd() },
   { name: 'saveversion', aliases: ['SV'], label: 'Save version', tip: 'Keep the current state as a version, with a note', cmd: () => new VersionCmd() },
   { name: 'compare', aliases: [], label: 'Compare with file', tip: 'Compare this drawing with another DWG or DXF file', cmd: () => new CompareCmd() },
+  { name: 'revision', aliases: [], label: 'Revised sheet', tip: 'Show what changed between the original sheet and the revised sheet', cmd: () => new RevisionCmd() },
   { name: 'agentrules', aliases: [], label: 'Agent Rules', tip: 'Choose the rule files that the AI agent follows', cmd: () => new AgentRulesCmd() },
   { name: 'csvg', aliases: ['SVGOUT'], label: '', tip: 'Export the drawing as SVG', cmd: () => new SvgCmd() },
   { name: 'plotwindow', aliases: [], label: '', tip: 'Pick the area to plot', cmd: () => new PlotWindowCmd() },

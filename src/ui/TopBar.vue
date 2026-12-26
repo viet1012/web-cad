@@ -29,7 +29,7 @@ const tools = computed(() => {
   return [
     [
       { icon: topIcons.new, label: 'Bản vẽ mới', on: free, go: () => run('qnew') },
-      { icon: topIcons.open, label: `Mở file DWG, DXF (${key}+O)`, on: free, go: () => run('open') },
+      { icon: topIcons.open, label: `Mở file DWG, DXF, PDF, ảnh scan (${key}+O)`, on: free, go: () => run('open') },
       { icon: topIcons.save, label: `Lưu (${key}+S)`, on: free, go: save, dirty: state.dirty },
       { icon: topIcons.saveAs, label: `Lưu thành… (${key}+Shift+S)`, on: free, go: () => run('saveas') },
       { icon: topIcons.plot, label: `In ra máy in hoặc PDF (${key}+P)`, on: free, go: () => run('plot') }

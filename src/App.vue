@@ -15,13 +15,17 @@ import CompareFrame from './ui/CompareFrame.vue'
 import DraftBar from './ui/DraftBar.vue'
 import HistoryPanel from './ui/HistoryPanel.vue'
 import KeysDialog from './ui/KeysDialog.vue'
+import RevisionPanel from './ui/RevisionPanel.vue'
 import PlotDialog from './ui/PlotDialog.vue'
 import SaveDialog from './ui/SaveDialog.vue'
+import ScanDialog from './ui/ScanDialog.vue'
 import SnapMenu from './ui/SnapMenu.vue'
 import StartScreen from './ui/StartScreen.vue'
 import TableDialog from './ui/TableDialog.vue'
 import TopBar from './ui/TopBar.vue'
-import { guardLeaving, run, save, watchUndo } from './ui/actions'
+import { guardLeaving, importPdfHere, openHere, run, save, watchUndo } from './ui/actions'
+import { onScanned } from './ui/scan'
+import { installRevision, revision } from './ui/revision'
 import { graphicsHooks } from './ui/graphicsNotices'
 import { installCoordinateKeys } from './ui/coordinateKeys'
 import { installShortcuts } from './ui/shortcuts'
@@ -43,6 +47,17 @@ async function start(source: NonNullable<typeof state.source>) {
   file.value = source.kind === 'file' ? source.file : undefined
   state.fileName = source.kind === 'file' ? source.file.name : 'Bản vẽ mới'
   state.source = source
+}
+
+onScanned(f => void (state.source ? openHere(f) : start({ kind: 'file', file: f })))
+/** PDF chờ đọc bằng bộ đọc của thư viện, sau khi khung vẽ sẵn sàng. */
+let quickPdf: File | undefined
+async function quick(f: File) {
+  if (state.source) await importPdfHere(f)
+  else {
+    quickPdf = f
+    await start({ kind: 'new' })
+  }
 }
 
 async function created() {
@@ -68,6 +83,7 @@ async function created() {
   guardLeaving()
   watchUndo()
   installSolidShading()
+  installRevision()
   const guard = () => app.curView && guardGraphics(app.curView as AcTrView2d, graphicsHooks)
   guard()
   const { keepTabOrder } = await import('./ui/ribbonTabs')
@@ -97,7 +113,8 @@ async function created() {
   })
   void import('./ai/consent').then(m => m.guardAi()).catch(e => console.error('Không gắn được bước hỏi trước khi gửi AI:', e))
   startAutosave()
-  if (state.source?.kind === 'new') await app.newDocument()
+  if (quickPdf) await importPdfHere(quickPdf)
+  else if (state.source?.kind === 'new') await app.newDocument()
   else if (app.curDocument?.database && app.curDocument.fileName) {
     watchDocument()
     state.ready = true
@@ -114,7 +131,7 @@ watch(
 )
 
 watch(
-  () => history.open && state.ready,
+  () => (history.open || (revision.open && !!revision.now)) && state.ready,
   open => document.documentElement.classList.toggle('history-open', open)
 )
 
@@ -140,10 +157,12 @@ window.addEventListener(
 
 <template>
   <StartScreen v-if="!state.source" @new="start({ kind: 'new' })" @open="f => start({ kind: 'file', file: f })" />
-  <template v-else>
+  <ScanDialog @quick="quick" />
+  <template v-if="state.source">
     <TopBar @home="home" />
     <Viewer locale="default" :local-file="file" :base-url="dataUrl" @create="created" />
     <HistoryPanel v-if="history.open && state.ready" />
+    <RevisionPanel v-if="revision.open && revision.now && state.ready" />
     <CompareFrame v-if="state.compare" :data-url="dataUrl" />
     <SaveDialog />
     <PlotDialog />

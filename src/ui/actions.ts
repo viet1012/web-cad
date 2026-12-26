@@ -1,4 +1,4 @@
-import { AcApDocManager, AcApOpenCmd, AcApQNewCmd, AcEdOpenMode, eventBus, getSessionUndo } from '@mlightcad/cad-simple-viewer'
+import { acapOpenDataSourceResult, AcApDocManager, AcApOpenCmd, AcApQNewCmd, AcEdOpenMode, eventBus, getSessionUndo } from '@mlightcad/cad-simple-viewer'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
 import { canWriteFiles, FORMATS, hasTarget, saveAgain, saveAs, type SaveFormat, setAutoWrite } from '../io/save'
@@ -7,7 +7,9 @@ import { cleanDxf, dxfToDwg } from '../io/cadWorker'
 import { addVersion, history, KIND_LABEL, type Version, versionDxf, when } from '../io/history'
 import { baseName, currentDxf, download } from '../io/save'
 import { originalFile } from '../io/originals'
+import { ACCEPT } from '../io/pdf2cad'
 import { type CompareSide, state } from '../state'
+import { offer } from './scan'
 
 const nextPaint = () => new Promise(r => setTimeout(r, 30))
 const reason = (e: unknown) => (e instanceof Error ? e.message : String(e))
@@ -64,8 +66,54 @@ export async function mayLeave(): Promise<boolean> {
   return direct && !state.dirty
 }
 
+/** Mở một bản vẽ vào khung đang có, y như lệnh Mở của thư viện. */
+export const openHere = async (file: File) => acapOpenDataSourceResult({ name: file.name, content: await file.arrayBuffer() })
+
+/** Hộp chọn file của thư viện chỉ nhận DWG, DXF, SVG; hộp này nhận thêm PDF và ảnh scan. */
+function pickDrawing() {
+  const input = document.createElement('input')
+  input.type = 'file'
+  input.accept = `${ACCEPT},.svg`
+  input.onchange = async () => {
+    const file = input.files?.[0]
+    if (!file) return
+    try {
+      if (!offer(file)) await openHere(file)
+    } catch (e) {
+      ElMessage({ type: 'error', duration: 8000, showClose: true, message: reason(e) })
+    }
+  }
+  input.click()
+}
+
+/** Đọc PDF bằng bộ đọc có sẵn của thư viện, vào một bản vẽ mới. Chỉ đúng với PDF xuất từ phần mềm CAD. */
+export async function importPdfHere(file: File) {
+  const app = AcApDocManager.instance
+  const { AcApPdfImportConvertor } = await import('@mlightcad/cad-pdf-plugin')
+  // Lệnh PDFIMPORT tự mở hộp chọn file; ở đây file đã chọn rồi nên đưa thẳng vào, chỉ lần này.
+  const picker = AcApPdfImportConvertor.prototype as unknown as { pickPdfFile: () => Promise<File | undefined> }
+  const { pickPdfFile } = picker
+  picker.pickPdfFile = async () => {
+    picker.pickPdfFile = pickPdfFile
+    return file
+  }
+  try {
+    await app.newDocument()
+    await app.executeCommandString('pdfimport')
+    // Đặt theo tên PDF để lúc lưu khỏi phải gõ lại.
+    const track = currentTrack()
+    if (track?.dirty) state.fileName = track.name = file.name.replace(/\.pdf$/i, '.dxf')
+  } catch (e) {
+    console.error(e)
+    ElMessage({ type: 'error', duration: 0, showClose: true, message: `Không đọc được "${file.name}": ${reason(e).replace(/\.+$/, '')}. Hãy thử lại bằng dịch vụ pdf2cad.` })
+  } finally {
+    picker.pickPdfFile = pickPdfFile
+  }
+}
+
 /** Lệnh Mới, Mở của thư viện thay bản vẽ ngay mà không hỏi, dù gọi từ nút, menu File hay gõ lệnh. */
 export function guardLeaving() {
+  AcApOpenCmd.prototype.execute = async () => pickDrawing()
   for (const { prototype } of [AcApQNewCmd, AcApOpenCmd]) {
     const { execute } = prototype
     prototype.execute = async function (context) {

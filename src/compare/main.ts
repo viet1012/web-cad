@@ -1,4 +1,5 @@
 import './compare.css'
+import '../ui/loading.css'
 
 import { AcApDiffViewer, acapRegisterDiffViewerI18n, acapWriteCompareSysVars } from '@mlightcad/cad-diff-viewer'
 import { AcApDocManager, AcApI18n, AcApOpenViewMode, AcEdOpenMode, type AcTrView2d } from '@mlightcad/cad-simple-viewer'
