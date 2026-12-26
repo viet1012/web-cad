@@ -108,7 +108,9 @@ export const PANELS: Panel[] = [
     tab: 'scad-output',
     title: 'Export',
     buttons: [{ command: 'saveas', label: 'DWG / DXF' }, { command: 'pngout', label: 'PNG Image' }]
-  }
+  },
+
+  { id: 'scad-agent', tab: 'ai', title: 'Agents', buttons: large('agentrules') }
 ]
 
 /** Vị trí của tab do app thêm. */

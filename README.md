@@ -137,6 +137,12 @@ thay đổi được ghi tiếp vào chính file đó, khoảng mỗi phút lúc
 - Tab AI chỉ hoạt động khi tự cấu hình mô hình. Trước khi gửi tới máy chủ ngoài mạng nội bộ, app hỏi lại, và nhớ
   câu đồng ý tới khi đóng tab. Mô hình chạy trong máy hoặc mạng nội bộ thì không hỏi.
 
+## Quy tắc cho Agents
+
+- Tab **AI → Agent Rules** (`AGENTRULES`): nạp file `.md` hoặc `.txt`, bật tắt từng file. Agents đọc các quy tắc đang bật trước khi trả lời hoặc vẽ.
+- Quy tắc chỉ lưu trong trình duyệt. Mô hình nằm ngoài mạng nội bộ thì app nêu tên các quy tắc sẽ gửi kèm và hỏi trước.
+- Tối đa 60.000 ký tự một file. Thư mục `agent-rules/` không đưa lên git vì có thể chứa thông tin nội bộ.
+
 ## Phông chữ
 
 Mặc định app lấy phông SHX từ kho công khai của MLightCAD qua jsDelivr. Nếu mạng chặn, app dùng
@@ -153,7 +159,7 @@ src/io/         mở, lưu, DWG, tự động lưu; exportDxf.ts dựa vào hàm
 src/ui/         thanh trên cùng, màn hình bắt đầu, hộp thoại
 src/perf/       chống đứng máy: chạy tiếp khi tab ẩn, tự vẽ lại khi card đồ hoạ nối lại
 src/compare/    trang so sánh hai bản vẽ
-src/ai/         hỏi trước khi gửi bản vẽ cho AI bên ngoài
+src/ai/         quy tắc cho Agents, và hỏi trước khi gửi bản vẽ cho AI bên ngoài
 test/           kiểm tra tự động, chạy bằng npm test
 src/dwgio/      bộ đọc/ghi DWG đã biên dịch sang WebAssembly
 native/dwgio/   mã Rust của bộ đó

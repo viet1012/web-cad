@@ -30,6 +30,12 @@ class SaveAsCmd extends WriteCommand {
   }
 }
 
+class AgentRulesCmd extends WriteCommand {
+  async execute() {
+    state.dialog = 'rules'
+  }
+}
+
 class HistoryCmd extends WriteCommand {
   async execute() {
     history.open = !history.open
@@ -109,6 +115,7 @@ export const COMMANDS: Spec[] = [
   { name: 'history', aliases: ['HI'], label: 'Version history', tip: 'Show earlier versions of this drawing', cmd: () => new HistoryCmd() },
   { name: 'saveversion', aliases: ['SV'], label: 'Save version', tip: 'Keep the current state as a version, with a note', cmd: () => new VersionCmd() },
   { name: 'compare', aliases: [], label: 'Compare with file', tip: 'Compare this drawing with another DWG or DXF file', cmd: () => new CompareCmd() },
+  { name: 'agentrules', aliases: [], label: 'Agent Rules', tip: 'Choose the rule files that the AI agent follows', cmd: () => new AgentRulesCmd() },
   { name: 'csvg', aliases: ['SVGOUT'], label: '', tip: 'Export the drawing as SVG', cmd: () => new SvgCmd() },
   { name: 'plotwindow', aliases: [], label: '', tip: 'Pick the area to plot', cmd: () => new PlotWindowCmd() },
   { name: 'snap', aliases: ['SN', 'GRID'], label: '', tip: 'Set the spacing of the grid (F7) and snap (F9)', cmd: () => new SpacingCmd() },

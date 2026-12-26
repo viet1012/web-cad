@@ -10,6 +10,7 @@ import { installReader } from './io/source'
 import { keepWorkingInBackground } from './perf/backgroundFrames'
 import { guardGraphics } from './perf/graphics'
 import { state } from './state'
+import AgentRulesDialog from './ui/AgentRulesDialog.vue'
 import CompareFrame from './ui/CompareFrame.vue'
 import DraftBar from './ui/DraftBar.vue'
 import HistoryPanel from './ui/HistoryPanel.vue'
@@ -147,6 +148,7 @@ window.addEventListener(
     <SaveDialog />
     <PlotDialog />
     <TableDialog />
+    <AgentRulesDialog />
     <KeysDialog />
     <template v-if="state.ready">
       <DraftBar />

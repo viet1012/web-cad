@@ -67,6 +67,7 @@ export const icons: Record<string, string> = {
   mleaderedit: svg(`<path ${A} d="m4 19 7-11h3M4 19l.500-4M4 19l3.600-1.800"/><path d="M18 5v6M15 8h6"/>`),
   mleaderstyle: svg(`<path d="m3 15 6-9h4M3 15l.500-3.500M3 15l3-1.500"/><path ${A} d="m13 20 .6-2.600 5-5 2 2-5 5z"/>`),
   pngout: svg(`<rect x="3" y="5" width="18" height="14"/><circle cx="8" cy="10" r="1.500"/><path ${A} d="m4 18 6-5 3 2.500 4-4.500 3.500 4"/>`),
+  agentrules: svg(`<path d="M13 21H5V3h10l4 4v4M15 3v4h4M8 9h4M8 13h5M8 17h3"/><path ${A} d="m14.500 17.500 2.200 2.200 4.300-4.700"/>`),
   saveas: svg(`<path d="M11 20H4V4h13l3 3v4M8 4v5h7V4"/><path ${A} d="m13 21 .6-2.600 5-5 2 2-5 5z"/>`),
   showall: svg(`<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path ${A} d="M8.500 9h7v6h-7z"/>`)
 }
