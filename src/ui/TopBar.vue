@@ -44,7 +44,7 @@ const tools = computed(() => {
 <template>
   <!-- Giữ bàn phím ở bản vẽ: bấm nút xong gõ lệnh được ngay, phím cách không bấm lại nút. -->
   <header class="topbar" @mousedown.prevent>
-    <button class="brand" title="Về màn hình bắt đầu" @click="emit('home')">CAD</button>
+    <button class="brand" title="Về màn hình bắt đầu" @click="emit('home')"><img src="./logo.svg" alt="" width="20" height="20" />S-CAD</button>
     <div class="tools" role="toolbar" aria-label="Thao tác với file">
       <template v-for="(group, i) in tools" :key="i">
         <span v-if="i" class="line" />
@@ -79,8 +79,12 @@ const tools = computed(() => {
   font-size: 13px;
 }
 .brand {
+  display: flex;
+  align-items: center;
+  gap: 7px;
   font-weight: 700;
   border-color: transparent;
+  white-space: nowrap;
 }
 .name {
   overflow: hidden;

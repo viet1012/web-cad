@@ -39,4 +39,4 @@ createServer((req, res) => {
   const done = () => {}
   if (zip) pipeline(createReadStream(file), createGzip({ level: 6 }), res, done)
   else pipeline(createReadStream(file), res, done)
-}).listen(port, '127.0.0.1', () => console.log(`Web CAD dang chay tai http://localhost:${port}\nNhan Ctrl+C de dung.`))
+}).listen(port, '127.0.0.1', () => console.log(`S-CAD dang chay tai http://localhost:${port}\nNhan Ctrl+C de dung.`))
