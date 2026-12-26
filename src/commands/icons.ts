@@ -52,5 +52,21 @@ export const icons: Record<string, string> = {
   viewright: svg(`<path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/><path ${A} fill="#409eff" fill-opacity=".35" d="M20 8l-8 4v8l8-4z"/>`),
   viewse: svg(`<path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/><path ${A} d="m21 21-4-1.500m4 1.5-1.5-4"/>`),
   '3dview': svg(`<path d="M3 8l6-3 6 3v7l-6 3-6-3zM3 8l6 3 6-3M9 11v7"/><path ${A} d="M18 17h.01M20.5 17h.01M23 17h.01" stroke-width="2.4"/>`),
-  shadetoggle: svg(`<path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/><path fill="#409eff" fill-opacity=".55" stroke="none" d="M12 12l8-4v8l-8 4z"/><path fill="#409eff" fill-opacity=".25" stroke="none" d="M4 8l8-4 8 4-8 4z"/>`)
+  shadetoggle: svg(`<path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/><path fill="#409eff" fill-opacity=".55" stroke="none" d="M12 12l8-4v8l-8 4z"/><path fill="#409eff" fill-opacity=".25" stroke="none" d="M4 8l8-4 8 4-8 4z"/>`),
+  copy: svg(`<rect x="3" y="9" width="11" height="11"/><path ${A} d="M8 6V4h12v12h-3"/>`),
+  mtext: svg(`<path d="M7 17 12 4l5 13M9 12.500h6"/><path ${A} d="M4 21h16"/>`),
+  style: svg(`<path d="M3 17 8 5l5 12M5 12.500h6"/><path ${A} d="m14 20 .6-2.600 5-5 2 2-5 5z"/>`),
+  dimlinear: svg(`<path d="M4 5v15M20 5v15"/><path ${A} d="M4 9h16M7 6.500 4 9l3 2.500M17 6.500 20 9l-3 2.500"/>`),
+  dimaligned: svg(`<path d="m4 12 5 8M15 4l5 8"/><path ${A} d="M6 15 17 7M9.500 15.200 6 15l1-3.400M13.500 6.800 17 7l-1 3.400"/>`),
+  dimangular: svg(`<path d="M20 20H4L14 4"/><path ${A} d="M10.500 9.500A10 10 0 0 1 15 20"/>`),
+  dimradius: svg(`<circle cx="12" cy="12" r="8.500"/><path ${A} d="m12 12 6-6m-3.500.300L18 6l.200 3.500"/>`),
+  dimdiameter: svg(`<circle cx="12" cy="12" r="8.500"/><path ${A} d="M6 18 18 6m-3.500.300L18 6l.200 3.500M9.500 17.700 6 18l-.200-3.500"/>`),
+  dimcontinue: svg(`<path d="M3 6v13M12 6v13M21 6v13"/><path ${A} d="M3 10h18M10 8l2 2 2-2M10 12l2-2 2 2"/>`),
+  dimstyle: svg(`<path d="M4 4v9M20 4v6M4 7h16"/><path ${A} d="m13 20 .6-2.600 5-5 2 2-5 5z"/>`),
+  mleader: svg(`<path ${A} d="m4 19 7-11h3M4 19l.500-4M4 19l3.600-1.800"/><path d="M16 5h5M16 8h5M16 11h3"/>`),
+  mleaderedit: svg(`<path ${A} d="m4 19 7-11h3M4 19l.500-4M4 19l3.600-1.800"/><path d="M18 5v6M15 8h6"/>`),
+  mleaderstyle: svg(`<path d="m3 15 6-9h4M3 15l.500-3.500M3 15l3-1.500"/><path ${A} d="m13 20 .6-2.600 5-5 2 2-5 5z"/>`),
+  pngout: svg(`<rect x="3" y="5" width="18" height="14"/><circle cx="8" cy="10" r="1.500"/><path ${A} d="m4 18 6-5 3 2.500 4-4.500 3.500 4"/>`),
+  saveas: svg(`<path d="M11 20H4V4h13l3 3v4M8 4v5h7V4"/><path ${A} d="m13 21 .6-2.600 5-5 2 2-5 5z"/>`),
+  showall: svg(`<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path ${A} d="M8.500 9h7v6h-7z"/>`)
 }

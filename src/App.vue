@@ -20,9 +20,10 @@ import SnapMenu from './ui/SnapMenu.vue'
 import StartScreen from './ui/StartScreen.vue'
 import TableDialog from './ui/TableDialog.vue'
 import TopBar from './ui/TopBar.vue'
-import { guardLeaving, save, watchUndo } from './ui/actions'
+import { guardLeaving, run, save, watchUndo } from './ui/actions'
 import { graphicsHooks } from './ui/graphicsNotices'
 import { installCoordinateKeys } from './ui/coordinateKeys'
+import { installShortcuts } from './ui/shortcuts'
 
 const Viewer = defineAsyncComponent(() => import('@mlightcad/cad-editor').then(m => m.MlCadViewer))
 const dataUrl = ref('')
@@ -33,6 +34,7 @@ registerDwgConverter()
 installReader({ remember: true })
 installCoordinateKeys()
 installZoomRepair()
+installShortcuts(() => state.ready && !state.compare && !state.dialog && !state.busy && !state.keysHelp, run)
 const pendingUrl = resolveDataUrl()
 
 async function start(source: NonNullable<typeof state.source>) {
@@ -43,7 +45,8 @@ async function start(source: NonNullable<typeof state.source>) {
 }
 
 async function created() {
-  const { AcApDocManager } = await import('@mlightcad/cad-simple-viewer')
+  const { AcApDocManager, layoutBackgroundColorFromRgb } = await import('@mlightcad/cad-simple-viewer')
+  const { AcDbSystemVariables, AcDbSysVarManager } = await import('@mlightcad/data-model')
   const { registerCommands } = await import('./commands/register')
   const { installSpaceInput } = await import('./commands/space')
   const { installOrtho } = await import('./commands/ortho')
@@ -64,10 +67,22 @@ async function created() {
   installSolidShading()
   const guard = () => app.curView && guardGraphics(app.curView as AcTrView2d, graphicsHooks)
   guard()
+  const { keepTabOrder } = await import('./ui/ribbonTabs')
+  keepTabOrder()
+  // Nền vùng vẽ như AutoCAD; người dùng vẫn đổi trắng, đen được bằng SWITCHBG.
+  let painted = false
+  const paint = () => {
+    const db = app.curDocument?.database
+    if (painted || !db) return
+    painted = true
+    AcDbSysVarManager.instance().setVar(AcDbSystemVariables.MODELBKCOLOR, layoutBackgroundColorFromRgb(0x212830), db)
+  }
+  paint()
   const { layoutTabs, refreshLayoutTabs, rememberLayouts } = await import('./ui/layoutTabs')
   app.events.documentActivated.addEventListener(args => {
     if (layoutTabs.refreshing) return
     guard()
+    paint()
     rememberLayouts()
     watchDocument(args.operationId)
     state.ready = true

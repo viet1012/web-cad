@@ -90,7 +90,7 @@ async function checkWritten(name: string, format: SaveFormat, dxf: Blob, bytes: 
   let message = ''
   try {
     const lost = await verifyDwg(dxf, new Blob([bytes]), format.version!)
-    if (Object.keys(lost).length) message = `File thiếu: ${describe(lost)}. Hãy lưu thêm một bản DXF, và giữ file gốc (tab History).`
+    if (Object.keys(lost).length) message = `File thiếu: ${describe(lost)}. Hãy lưu thêm một bản DXF, và giữ file gốc (bảng Lịch sử).`
   } catch (error) {
     console.error(error)
     message = 'Không mở lại được file vừa ghi để kiểm tra. Hãy lưu thêm một bản DXF cho chắc.'

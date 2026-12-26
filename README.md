@@ -27,14 +27,21 @@ vào file đã chọn, còn HTTP thường thì trình duyệt chỉ cho tải f
 | Sửa | `BREAK` (BR), `BREAKATPOINT`, `LENGTHEN` (LEN), `ALIGN` (AL), `MATCHPROP` (MA) |
 | In, layout | `PLOT` (khổ A4 đến A0, tỉ lệ, khoanh vùng), `LAYOUT` (LO), `MVIEW` (MV) |
 | Dọn dẹp | `OVERKILL` (OK), `PURGE` (PU) |
-| Lịch sử (tab History) | `HISTORY` (HI) xem các phiên bản, `SAVEVERSION` (SV) tạo mốc có ghi chú, `COMPARE` so với file DWG/DXF khác |
-| Khối 3D (tab 3D) | xem mục Khối 3D bên dưới |
+| Lịch sử (tab Manage) | `HISTORY` (HI) xem các phiên bản, `SAVEVERSION` (SV) tạo mốc có ghi chú, `COMPARE` so với file DWG/DXF khác |
+| Khối 3D (tab 3D Tools) | xem mục Khối 3D bên dưới |
 | Nhập liệu | Phím `F1` đến `F12`, truy bắt điểm, bắt điểm tạm thời: xem mục Bắt điểm bên dưới. Gõ `100,50` và `100<45` ngay tại con trỏ; gõ `All` khi các lệnh trên yêu cầu chọn đối tượng |
 
-Dãy biểu tượng ở góc trên bên trái, theo thứ tự như AutoCAD: Mới, Mở, Lưu, Lưu thành, In, Hoàn tác, Làm lại. Rê chuột vào để xem tên.
-Chấm cam trên nút Lưu nghĩa là còn thay đổi chưa lưu; khi đó bấm Mới hoặc Mở thì app hỏi có lưu không.
+## Giao diện
 
-Zoom hay kéo lạc mất bản vẽ thì bấm **Xem toàn bộ** ở thanh trên cùng, hoặc gõ `ZOOM` rồi chọn `Extents`.
+Bố trí theo kiểu Ribbon của AutoCAD: dãy biểu tượng trên cùng, rồi các tab Home, Insert, Annotate, 3D Tools, View, Manage, Output.
+
+Dãy biểu tượng ở góc trên bên trái, theo thứ tự như AutoCAD: Mới, Mở, Lưu, Lưu thành, In, Hoàn tác, Làm lại. Rê chuột vào để xem tên.
+Chấm cam trên nút Lưu và dấu `*` sau tên bản vẽ nghĩa là còn thay đổi chưa lưu; khi đó bấm Mới hoặc Mở thì app hỏi có lưu không.
+
+Phím `Ctrl+O`, `Ctrl+S`, `Ctrl+Shift+S`, `Ctrl+P`: mở, lưu, lưu thành, in. `Ctrl+1`: bảng Properties.
+`Ctrl+N` do trình duyệt giữ, nên tạo bản vẽ mới bằng nút Mới hoặc lệnh `QNEW`.
+
+Zoom hay kéo lạc mất bản vẽ thì bấm nút **Xem toàn bộ** ở góc phải thanh trên cùng, hoặc gõ `ZOOM` rồi chọn `Extents`.
 Bản vẽ có nét lạc ở rất xa thì chọn `Smart`.
 
 ## Bắt điểm và các phím F
@@ -99,7 +106,7 @@ thay đổi được ghi tiếp vào chính file đó, khoảng mỗi phút lúc
   Xoá dữ liệu trình duyệt là mất lịch sử; đổi máy hoặc đổi trình duyệt thì không thấy.
 - Hai file khác nhau nhưng trùng tên sẽ chung một lịch sử.
 - Mỗi bản vẽ giữ 40 bản không ghi chú gần nhất. Bản có ghi chú không tự xoá.
-- File gốc được cất nguyên từng byte mỗi khi mở, tải lại ở cuối tab History. Mỗi bản vẽ giữ bản cũ nhất
+- File gốc được cất nguyên từng byte mỗi khi mở, tải lại ở cuối bảng Lịch sử. Mỗi bản vẽ giữ bản cũ nhất
   và 2 bản mới nhất, tổng cộng tối đa 20 file.
 - Trang so sánh chạy trong iframe `compare.html`. Nếu đặt sau Spring Security, cần cho phép
   `X-Frame-Options: SAMEORIGIN` (mặc định là DENY).
@@ -131,7 +138,7 @@ và `templates/acadiso.dxf`, rồi build lại.
 ## Cấu trúc
 
 ```
-src/commands/   các lệnh mới; thêm lệnh thì khai báo trong register.ts
+src/commands/   các lệnh mới; thêm lệnh thì khai báo trong register.ts, thêm nút thì khai báo trong ribbon.ts
 src/solid/      khối 3D: đọc ghi ACIS, nhân OpenCascade chạy ở luồng khác, hiển thị
 src/io/         mở, lưu, DWG, tự động lưu; exportDxf.ts dựa vào hàm nội bộ của data-model 1.17.0
 src/ui/         thanh trên cùng, màn hình bắt đầu, hộp thoại

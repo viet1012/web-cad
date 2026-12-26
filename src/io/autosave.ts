@@ -172,7 +172,7 @@ async function recordOpened(track: Track, source?: Blob) {
       ElNotification({
         type: 'warning',
         title: 'Có đối tượng app chưa đọc được',
-        message: `${describe(lost)}. Chúng sẽ không có trong file bạn lưu ra. File gốc tải lại được ở tab History.`,
+        message: `${describe(lost)}. Chúng sẽ không có trong file bạn lưu ra. File gốc tải lại được ở bảng Lịch sử.`,
         duration: 0
       })
     }

@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { icons } from '../commands/icons'
+import { showAll } from '../commands/zoom'
 import { history } from '../io/history'
 import { state } from '../state'
-import { showAll } from '../commands/zoom'
 import { canWriteFiles, run, save, toggleAutoWrite } from './actions'
 import { topIcons } from './topIcons'
 
@@ -28,10 +29,10 @@ const tools = computed(() => {
   return [
     [
       { icon: topIcons.new, label: 'Bản vẽ mới', on: free, go: () => run('qnew') },
-      { icon: topIcons.open, label: 'Mở file DWG, DXF', on: free, go: () => run('open') },
+      { icon: topIcons.open, label: `Mở file DWG, DXF (${key}+O)`, on: free, go: () => run('open') },
       { icon: topIcons.save, label: `Lưu (${key}+S)`, on: free, go: save, dirty: state.dirty },
       { icon: topIcons.saveAs, label: `Lưu thành… (${key}+Shift+S)`, on: free, go: () => run('saveas') },
-      { icon: topIcons.plot, label: 'In ra PDF', on: free, go: () => run('plot') }
+      { icon: topIcons.plot, label: `In ra PDF (${key}+P)`, on: free, go: () => run('plot') }
     ],
     [
       { icon: topIcons.undo, label: `Hoàn tác (${key}+Z)`, on: free && state.canUndo, go: () => run('undo') },
@@ -44,22 +45,31 @@ const tools = computed(() => {
 <template>
   <!-- Giữ bàn phím ở bản vẽ: bấm nút xong gõ lệnh được ngay, phím cách không bấm lại nút. -->
   <header class="topbar" @mousedown.prevent>
-    <button class="brand" title="Về màn hình bắt đầu" @click="emit('home')"><img src="./logo.svg" alt="" width="20" height="20" />S-CAD</button>
-    <div class="tools" role="toolbar" aria-label="Thao tác với file">
-      <template v-for="(group, i) in tools" :key="i">
-        <span v-if="i" class="line" />
-        <el-tooltip v-for="t in group" :key="t.icon" :content="t.label" placement="bottom" :show-after="300" :hide-after="0">
-          <button class="icon" :class="{ dirty: 'dirty' in t && t.dirty }" :disabled="!t.on" :aria-label="t.label" @click="t.go" v-html="t.icon" />
-        </el-tooltip>
-      </template>
+    <div class="side">
+      <button class="brand" title="Về màn hình bắt đầu" @click="emit('home')"><img src="./logo.svg" alt="S-CAD" width="22" height="22" /></button>
+      <div class="tools" role="toolbar" aria-label="Thao tác với file">
+        <template v-for="(group, i) in tools" :key="i">
+          <span v-if="i" class="line" />
+          <el-tooltip v-for="t in group" :key="t.icon" :content="t.label" placement="bottom" :show-after="300" :hide-after="0">
+            <button class="icon" :class="{ dirty: 'dirty' in t && t.dirty }" :disabled="!t.on" :aria-label="t.label" @click="t.go" v-html="t.icon" />
+          </el-tooltip>
+        </template>
+      </div>
     </div>
-    <span class="title">
-      <span class="name" :title="state.fileName">{{ state.fileName }}</span>
-      <span class="status" role="status">{{ status }}</span>
-    </span>
-    <button :disabled="!state.ready" title="Đưa cả bản vẽ về giữa màn hình (lệnh ZOOM, chọn Extents)" @click="showAll()">Xem toàn bộ</button>
-    <button :disabled="!writable || !state.ready || !!state.busy" :aria-pressed="writable && state.autoWrite" :title="autoTitle" @click="toggleAutoWrite">Tự ghi vào file</button>
-    <button :aria-pressed="history.open" @click="history.open = !history.open">Lịch sử</button>
+    <span class="name" :title="state.fileName">S-CAD - {{ state.fileName }}{{ state.dirty ? ' *' : '' }}</span>
+    <div class="side end">
+      <span class="status" role="status" :title="status">{{ status }}</span>
+      <button :disabled="!writable || !state.ready || !!state.busy" :aria-pressed="writable && state.autoWrite" :title="autoTitle" @click="toggleAutoWrite">Tự ghi vào file</button>
+      <button
+        class="icon"
+        :disabled="!state.ready"
+        title="Xem toàn bộ: đưa cả bản vẽ về giữa màn hình (lệnh ZOOM, chọn Extents)"
+        aria-label="Xem toàn bộ"
+        @click="showAll()"
+        v-html="icons.showall"
+      />
+      <button class="icon" :aria-pressed="history.open" title="Lịch sử các phiên bản" aria-label="Lịch sử" @click="history.open = !history.open" v-html="icons.history" />
+    </div>
   </header>
 </template>
 
@@ -69,47 +79,51 @@ const tools = computed(() => {
   inset: 0 0 auto 0;
   height: var(--topbar);
   z-index: 10;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(0, 1fr);
   align-items: center;
-  gap: 8px;
-  padding: 0 10px;
+  gap: 12px;
+  padding: 0 6px;
   background: var(--el-bg-color-page);
   color: var(--el-text-color-primary);
-  border-bottom: 1px solid var(--el-border-color);
   font-size: 13px;
 }
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-weight: 700;
-  border-color: transparent;
-  white-space: nowrap;
-}
-.name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+.side,
 .tools {
   display: flex;
   align-items: center;
   gap: 2px;
+  min-width: 0;
 }
-.tools .icon {
-  position: relative;
+.end {
+  justify-content: flex-end;
+}
+.topbar button {
+  flex: none;
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
-  padding: 0;
+  height: 28px;
+  padding: 0 8px;
   border-color: transparent;
 }
-.tools .icon:disabled {
+.topbar .brand {
+  margin-right: 6px;
+  padding: 0 5px;
+}
+.topbar .icon {
+  position: relative;
+  width: 28px;
+  padding: 0;
+}
+.icon:disabled {
   opacity: 0.35;
 }
+.icon :deep(svg) {
+  width: 19px;
+  height: 19px;
+}
 /* Chấm nhỏ trên nút Lưu: còn thay đổi chưa lưu */
-.tools .dirty::after {
+.dirty::after {
   content: '';
   position: absolute;
   top: 3px;
@@ -125,19 +139,15 @@ const tools = computed(() => {
   margin: 0 5px;
   background: var(--el-border-color);
 }
-.title {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  justify-content: center;
-  align-items: baseline;
-  gap: 10px;
-}
+.name,
 .status {
-  color: var(--el-text-color-secondary);
-  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.status {
+  margin-right: 8px;
+  color: var(--el-text-color-secondary);
 }
 @media (max-width: 900px) {
   .status {

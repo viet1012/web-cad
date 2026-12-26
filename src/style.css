@@ -1,5 +1,5 @@
 :root {
-  --topbar: 40px;
+  --topbar: 34px;
   --history: min(340px, 100vw);
   font-family: system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 }
@@ -13,11 +13,34 @@ body {
   overflow: hidden;
   background: var(--el-bg-color-page);
 }
+/* Màu tối kiểu AutoCAD. Thêm :root để thắng bảng màu của thư viện, vốn nạp sau. */
+html.dark:root {
+  --el-bg-color-page: #1f262f;
+  --el-bg-color: #2b333f;
+  --el-bg-color-overlay: #2f3845;
+  --el-fill-color-blank: #2b333f;
+  --el-fill-color-extra-light: #2f3845;
+  --el-fill-color-lighter: #3b4453;
+  --el-fill-color-light: #333c4a;
+  --el-fill-color: #465163;
+  --el-fill-color-dark: #526074;
+  --el-fill-color-darker: #5d6c82;
+  --el-border-color-extra-light: #37414f;
+  --el-border-color-lighter: #3f4a5a;
+  --el-border-color-light: #465163;
+  --el-border-color: #526074;
+  --el-border-color-dark: #5d6c82;
+  --el-border-color-darker: #6b7b92;
+  --el-text-color-secondary: #b4bbc6;
+  --el-text-color-placeholder: #98a2b0;
+  --el-text-color-disabled: #7f8a99;
+}
 /* Chừa chỗ cho thanh trên cùng */
 .ml-cad-viewer-container {
   top: var(--topbar) !important;
 }
-/* Undo, Redo đã nằm ở thanh trên cùng */
+/* Tên file và Undo, Redo đã nằm ở thanh trên cùng */
+.ml-ribbon-file-name,
 .ml-ribbon__tabs-after {
   display: none !important;
 }
