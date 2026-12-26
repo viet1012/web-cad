@@ -17,6 +17,15 @@ body {
 .ml-cad-viewer-container {
   top: var(--topbar) !important;
 }
+/* Undo, Redo đã nằm ở thanh trên cùng */
+.ml-ribbon__tabs-after {
+  display: none !important;
+}
+/* Lưới và đường gióng vẽ đè lên bản vẽ */
+.draft-overlay {
+  position: absolute;
+  pointer-events: none;
+}
 .history-open .ml-cad-viewer-container {
   right: var(--history) !important;
 }

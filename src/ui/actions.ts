@@ -1,7 +1,7 @@
-import { AcApDocManager, AcEdOpenMode } from '@mlightcad/cad-simple-viewer'
+import { AcApDocManager, AcApOpenCmd, AcApQNewCmd, AcEdOpenMode, eventBus, getSessionUndo } from '@mlightcad/cad-simple-viewer'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
-import { FORMATS, hasTarget, saveAgain, saveAs, type SaveFormat } from '../io/save'
+import { canWriteFiles, FORMATS, hasTarget, saveAgain, saveAs, type SaveFormat, setAutoWrite } from '../io/save'
 import { beginRestore, cancelRestore, currentTrack, warnHistory } from '../io/autosave'
 import { cleanDxf, dxfToDwg } from '../io/cadWorker'
 import { addVersion, history, KIND_LABEL, type Version, versionDxf, when } from '../io/history'
@@ -33,6 +33,53 @@ export async function save() {
   }
   if (await busy('Lưu bản vẽ', saveAgain)) ElMessage.success(`Đã lưu ${state.fileName}`)
 }
+
+/** Nút Undo, Redo sáng hay mờ theo bản vẽ đang mở. */
+export function watchUndo() {
+  const refresh = () => {
+    const db = AcApDocManager.instance.curDocument?.database
+    state.canUndo = !!db && getSessionUndo().canUndo(db)
+    state.canRedo = !!db && getSessionUndo().canRedo(db)
+  }
+  eventBus.on('undo-stack-changed', refresh)
+  AcApDocManager.instance.events.documentActivated.addEventListener(refresh)
+  refresh()
+}
+
+/** Còn thay đổi chưa lưu thì hỏi trước khi bỏ bản vẽ đang mở. Trả về true nếu được đi tiếp. */
+export async function mayLeave(): Promise<boolean> {
+  if (!state.dirty) return true
+  const answer = await ElMessageBox.confirm(`"${state.fileName}" có thay đổi chưa lưu.`, 'Lưu trước khi đóng bản vẽ này?', {
+    confirmButtonText: 'Lưu',
+    cancelButtonText: 'Không lưu',
+    distinguishCancelAndClose: true,
+    closeOnClickModal: false,
+    type: 'warning'
+  }).catch((action: string) => action)
+  if (answer === 'cancel') return true
+  if (answer !== 'confirm') return false
+  const direct = hasTarget()
+  await save()
+  // Chưa có file thì hộp Lưu vừa mở ra; lưu xong người dùng bấm lại.
+  return direct && !state.dirty
+}
+
+/** Lệnh Mới, Mở của thư viện thay bản vẽ ngay mà không hỏi, dù gọi từ nút, menu File hay gõ lệnh. */
+export function guardLeaving() {
+  for (const { prototype } of [AcApQNewCmd, AcApOpenCmd]) {
+    const { execute } = prototype
+    prototype.execute = async function (context) {
+      if (await mayLeave()) await execute.call(this, context)
+    }
+  }
+}
+
+/** Bật tự ghi khi chưa có file nào thì hỏi chọn file luôn. */
+export function toggleAutoWrite() {
+  setAutoWrite(!state.autoWrite)
+  if (state.autoWrite && !hasTarget()) state.dialog = 'save'
+}
+export { canWriteFiles }
 
 export async function saveWith(name: string, format: SaveFormat) {
   const saved = await busy('Lưu bản vẽ', () => saveAs(name, format))

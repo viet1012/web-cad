@@ -11,11 +11,13 @@ import {
   AcEdPromptStatus,
   type AcTrView2d
 } from '@mlightcad/cad-simple-viewer'
-import { type AcDbDatabase, AcDbEntity, acdbMaskToOsnapModes, AcDbOsnapMode, type AcGePoint3dLike } from '@mlightcad/data-model'
+import { type AcDbDatabase, AcDbEntity, acdbMaskToOsnapModes, AcDbOsnapMode, acdbOsnapModesToMask, type AcGePoint3dLike } from '@mlightcad/data-model'
 
 import { alongAxis, planeHit, type Ray } from '../solid/aim'
 import { ghost } from '../solid/entity'
-import { cross, dot, type Motion, sub, unit, type Vec } from '../solid/vec'
+import { add, cross, dot, type Motion, mul, sub, unit, type Vec } from '../solid/vec'
+import { state } from '../state'
+import { acrossRound, tangents } from './tracking'
 
 type Flat = { x: number; y: number }
 type P = { x: number; y: number; z?: number }
@@ -58,6 +60,15 @@ let snap: { x: number; y: number; z?: number } | undefined
 let pressed: Flat | undefined
 let axis: { at: Vec; dir: Vec } | undefined
 
+/** Kiểu bắt điểm chỉ dùng cho lần bấm kế tiếp (gõ END, MID, PER…), và điểm trước đó để dựng vuông góc, tiếp tuyến. */
+export const aim: { once?: AcDbOsnapMode | 'none'; base?: Vec } = {}
+
+/** Báo toạ độ đúng của điểm vừa tính ra (đường gióng, điểm giữa), kể cả cao độ. */
+export function landOn(p: Vec, picked = false) {
+  snap = toPoint(p)
+  if (picked) pressed = currentView().curMousePos
+}
+
 /** Bắt điểm theo khoảng cách trên màn hình: thư viện so theo X, Y nên không bắt được điểm ở trên cao khi nhìn nghiêng. */
 function snapInSpace(view: AcTrView2d, reach: number) {
   const mouse = view.curMousePos
@@ -84,8 +95,60 @@ function snapInSpace(view: AcTrView2d, reach: number) {
   return best && { x: best.p.x, y: best.p.y, z: best.p.z ?? 0, type: best.type }
 }
 
+/** Chân đường vuông góc hoặc tiếp điểm, kẻ từ điểm trước tới đường đang chỉ vào. */
+function snapFromBase(view: AcTrView2d, type: AcDbOsnapMode, reach: number) {
+  const { base } = aim
+  if (!base) return undefined
+  const from = toPoint(base)
+  const mouse = view.curMousePos
+  const project = projector(view)
+  const db = AcApDocManager.instance.curDocument.database
+  const cursor = view.isPlanView() ? view.screenToWorld(mouse) : undefined
+  const gap = (p: P) => {
+    const [x, y] = project(toVec(p))
+    return Math.hypot(x - mouse.x, y - mouse.y)
+  }
+  let near = reach * 1.5
+  let ends: P[] = []
+  for (const { id } of view.pickFromScreen(mouse, reach)) {
+    const entity = db.getObjectById(id)
+    if (!(entity instanceof AcDbEntity)) continue
+    for (const c of entity.subGetIntersectCurves()) {
+      if (c.kind !== 'line' && c.kind !== 'circArc') continue
+      let points: P[]
+      let far: number
+      if (c.kind === 'line') {
+        far = gap(onSegment(c.line, view, cursor))
+        points = type === AcDbOsnapMode.Perpendicular ? [c.line.perpPoint(from)] : []
+      } else {
+        const round = { center: toVec(c.arc.center), normal: toVec(c.arc.normal), radius: c.arc.radius }
+        const at = planeHit(rayAt(view, mouse), round.center, round.normal)
+        const nearest = at && acrossRound(round, at)[0]
+        if (!nearest) continue
+        far = gap(toPoint(nearest))
+        points = (type === AcDbOsnapMode.Perpendicular ? acrossRound(round, base) : tangents(round, base)).map(toPoint)
+      }
+      if (far >= near) continue
+      if (points.length) [near, ends] = [far, points]
+    }
+  }
+  const best = ends.sort((a, b) => gap(a) - gap(b))[0]
+  return best && { x: best.x, y: best.y, z: best.z ?? 0, type }
+}
+
+/** Điểm của đoạn thẳng nằm gần con trỏ nhất. */
+function onSegment(line: { startPoint: P; endPoint: P }, view: AcTrView2d, cursor?: Flat): P {
+  const [a, b] = [toVec(line.startPoint), toVec(line.endPoint)]
+  const d = sub(b, a)
+  const size = Math.hypot(...d)
+  if (size < 1e-12) return line.startPoint
+  const dir = mul(d, 1 / size)
+  const t = cursor ? dot(sub([cursor.x, cursor.y, a[2]], a), dir) : alongAxis(rayAt(view, view.curMousePos), a, dir) ?? 0
+  return toPoint(add(a, mul(dir, Math.min(size, Math.max(0, t)))))
+}
+
 /** Vị trí thật trong không gian của một điểm bấm chuột. Thư viện luôn ghi Z = 0. */
-function place(view: AcTrView2d, value: P, mouse: Flat, through?: Vec): Vec {
+export function place(view: AcTrView2d, value: P, mouse: Flat, through?: Vec): Vec {
   const near = (a: P) => Math.hypot(a.x - value.x, a.y - value.y) <= 1e-9 * Math.max(1, Math.abs(value.x), Math.abs(value.y))
   if (snap && near(snap)) return toVec(snap)
   const m = ucs()
@@ -99,6 +162,17 @@ function place(view: AcTrView2d, value: P, mouse: Flat, through?: Vec): Vec {
   // Nhìn ngang mặt phẳng làm việc thì chuyển sang mặt phẳng vuông góc với hướng nhìn hơn.
   const facing = [m.z, m.y, m.x].find(n => Math.abs(dot(ray.dir, n)) > 0.1) ?? ray.dir
   return planeHit(ray, base, facing) ?? [value.x, value.y, base[2]]
+}
+
+/** Tạm coi như chỉ bật một kiểu bắt điểm, không đụng tới lựa chọn đã lưu của người dùng. */
+function onlyMode<T>(mode: AcDbOsnapMode, look: () => T): T {
+  const settings = AcApSettingManager.instance
+  Object.defineProperty(settings, 'osnapModes', { value: acdbOsnapModesToMask([mode]), configurable: true })
+  try {
+    return look()
+  } finally {
+    delete (settings as Partial<typeof settings>).osnapModes
+  }
 }
 
 let done = false
@@ -122,7 +196,12 @@ export function installSpaceInput() {
   const { resolve } = AcEdOsnapResolver.prototype
   AcEdOsnapResolver.prototype.resolve = function (options) {
     const view = (this as unknown as { _view: AcTrView2d })._view
-    const found = view.isPlanView() ? resolve.call(this, options) : snapInSpace(view, options.hitRadiusPx ?? 10)
+    const { once } = aim
+    snap = undefined
+    if (once === 'none' || (!once && !state.osnap)) return undefined
+    const look = () => (view.isPlanView() ? resolve.call(this, options) : snapInSpace(view, options.hitRadiusPx ?? 10))
+    let found = !once ? look() : once === AcDbOsnapMode.Perpendicular || once === AcDbOsnapMode.Tangent ? snapFromBase(view, once, 10) : onlyMode(once, look)
+    if (once && found?.type !== once) found = undefined
     snap = found
     return found as ReturnType<typeof resolve>
   }

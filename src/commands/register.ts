@@ -2,6 +2,7 @@ import { AcApDocManager, AcApUiRegistry, type AcEdCommand, AcEdCommandStack } fr
 
 import { history } from '../io/history'
 import { state } from '../state'
+import { SpacingCmd } from './drafting'
 import { DivideCmd, DonutCmd, MeasureCmd, TextCmd } from './draw'
 import { FlatshotCmd } from './flatshot'
 import { icons } from './icons'
@@ -117,6 +118,7 @@ export const COMMANDS: Spec[] = [
   { name: 'saveversion', aliases: ['SV'], label: 'Save version', tip: 'Keep the current state as a version, with a note', cmd: () => new VersionCmd(), group: 'history' },
   { name: 'compare', aliases: [], label: 'Compare with file', tip: 'Compare this drawing with another DWG or DXF file', cmd: () => new CompareCmd(), group: 'history' },
   { name: 'plotwindow', aliases: [], label: '', tip: 'Pick the area to plot', cmd: () => new PlotWindowCmd() },
+  { name: 'snap', aliases: ['SN', 'GRID'], label: '', tip: 'Set the spacing of the grid (F7) and snap (F9)', cmd: () => new SpacingCmd() },
   { name: 'qsave', aliases: ['SAVE'], label: '', tip: 'Save the drawing', cmd: () => new SaveCmd() },
   { name: 'saveas', aliases: ['DWGOUT'], label: '', tip: 'Save the drawing as DWG or DXF', cmd: () => new SaveAsCmd() }
 ]

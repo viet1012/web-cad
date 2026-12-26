@@ -3,7 +3,7 @@ import { ElDialog } from 'element-plus'
 import { ref } from 'vue'
 import { baseName, FORMATS } from '../io/save'
 import { state } from '../state'
-import { saveWith } from './actions'
+import { canWriteFiles, saveWith } from './actions'
 
 const name = ref('')
 const format = ref('dwg2018')
@@ -27,6 +27,7 @@ async function submit() {
         </select>
       </label>
       <p class="hint">File gốc bạn đã mở không bị ghi đè, trừ khi bạn chọn đúng file đó ở bước sau.</p>
+      <p v-if="canWriteFiles() && state.autoWrite" class="hint">Tự ghi đang bật: sau lần lưu này, các thay đổi sẽ tự ghi vào file bạn chọn.</p>
       <div class="foot">
         <button type="button" @click="state.dialog = null">Huỷ</button>
         <button class="primary" :disabled="!!state.busy">{{ state.busy ? 'Đang lưu…' : 'Lưu' }}</button>

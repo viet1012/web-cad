@@ -29,10 +29,47 @@ vào file đã chọn, còn HTTP thường thì trình duyệt chỉ cho tải f
 | Dọn dẹp | `OVERKILL` (OK), `PURGE` (PU) |
 | Lịch sử (tab History) | `HISTORY` (HI) xem các phiên bản, `SAVEVERSION` (SV) tạo mốc có ghi chú, `COMPARE` so với file DWG/DXF khác |
 | Khối 3D (tab 3D) | xem mục Khối 3D bên dưới |
-| Nhập liệu | `F8` bật/tắt Ortho (khoá ngang, dọc), bấm được cả khi đang vẽ; bật Ortho thì Polar tự tắt. Khi đó rê chuột theo hướng rồi gõ một số là chiều dài. Gõ `100,50` và `100<45` ngay tại con trỏ; gõ `All` khi các lệnh trên yêu cầu chọn đối tượng |
+| Nhập liệu | Phím `F1` đến `F12`, truy bắt điểm, bắt điểm tạm thời: xem mục Bắt điểm bên dưới. Gõ `100,50` và `100<45` ngay tại con trỏ; gõ `All` khi các lệnh trên yêu cầu chọn đối tượng |
+
+Dãy biểu tượng ở góc trên bên trái, theo thứ tự như AutoCAD: Mới, Mở, Lưu, Lưu thành, In, Hoàn tác, Làm lại. Rê chuột vào để xem tên.
+Chấm cam trên nút Lưu nghĩa là còn thay đổi chưa lưu; khi đó bấm Mới hoặc Mở thì app hỏi có lưu không.
 
 Zoom hay kéo lạc mất bản vẽ thì bấm **Xem toàn bộ** ở thanh trên cùng, hoặc gõ `ZOOM` rồi chọn `Extents`.
 Bản vẽ có nét lạc ở rất xa thì chọn `Smart`.
+
+## Bắt điểm và các phím F
+
+| Phím | Bật, tắt |
+|---|---|
+| `F1`, `F2` | Bảng phím tắt; xem lại dòng lệnh |
+| `F3` | OSNAP, bắt điểm |
+| `F7`, `F9` | Lưới; bước theo mắt lưới. Lệnh `SNAP` đặt khoảng cách chung (mặc định 10) |
+| `F8` | Ortho, khoá ngang, dọc. Bật Ortho thì Polar tự tắt |
+| `F10` | Polar: dính vào góc khi con trỏ tới gần, xa thì kéo tự do |
+| `F11` | OTRACK, truy bắt điểm |
+| `F12` | Ô nhập cạnh con trỏ |
+
+Bấm được cả khi lệnh đang chạy. Lưới, bước lưới, bắt điểm và truy bắt điểm cũng có nút ở thanh trạng thái; app nhớ lựa chọn.
+Chưa có `F4`, `F5`, `F6` như AutoCAD; `F5` vẫn là tải lại trang.
+
+- **Truy bắt điểm**: khi lệnh đang hỏi điểm, dừng chuột trên một điểm bắt được khoảng 0,3 giây cho hiện dấu `+`, rồi rê ra theo phương ngang
+  hoặc dọc (thêm các góc Polar nếu đang bật). Gõ một số là khoảng cách từ điểm đó. Dừng ở hai điểm thì bắt được chỗ hai đường gióng cắt nhau.
+  Dừng lần nữa trên điểm đã có dấu `+` để bỏ.
+- **Điểm giữa của hai điểm**: gõ `M2P` (hoặc `MTP`) khi lệnh đang hỏi điểm, rồi chỉ hai điểm.
+- **Bắt điểm cho một lần bấm**: gõ `END`, `MID`, `INT`, `CEN`, `QUA`, `PER`, `TAN`, `NEA`, `INS`, `NOD`, `NON`, hoặc giữ Shift rồi bấm chuột phải để chọn.
+  `PER` và `TAN` cần có điểm trước đó.
+- Rê chuột theo hướng Ortho, Polar hay đường gióng rồi gõ một số là chiều dài.
+
+## Tự ghi vào file
+
+Mặc định app chỉ tự lưu bản dự phòng trong trình duyệt. Bật **Tự ghi vào file** ở thanh trên cùng thì sau lần Lưu đầu tiên,
+thay đổi được ghi tiếp vào chính file đó, khoảng mỗi phút lúc bạn ngơi tay và khi rời tab. Cần Chrome hoặc Edge, chạy qua
+`localhost` hoặc HTTPS.
+
+- Mỗi lần mở lại bản vẽ phải bấm Lưu một lần để chọn file. Lựa chọn bật hay tắt thì được nhớ.
+- App tạm dừng và báo, không ghi đè, khi: file bị chương trình khác sửa, bị khoá, bị xoá, hoặc bản DWG tạo ra thiếu đối tượng.
+  Bấm Lưu thành công thì tự ghi chạy tiếp.
+- Các lần tự ghi chỉ vào lịch sử tối đa 15 phút một bản. Bấm Lưu thì luôn vào lịch sử.
 
 ## Khối 3D
 

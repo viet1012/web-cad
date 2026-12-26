@@ -11,13 +11,16 @@ import { keepWorkingInBackground } from './perf/backgroundFrames'
 import { guardGraphics } from './perf/graphics'
 import { state } from './state'
 import CompareFrame from './ui/CompareFrame.vue'
+import DraftBar from './ui/DraftBar.vue'
 import HistoryPanel from './ui/HistoryPanel.vue'
+import KeysDialog from './ui/KeysDialog.vue'
 import PlotDialog from './ui/PlotDialog.vue'
 import SaveDialog from './ui/SaveDialog.vue'
+import SnapMenu from './ui/SnapMenu.vue'
 import StartScreen from './ui/StartScreen.vue'
 import TableDialog from './ui/TableDialog.vue'
 import TopBar from './ui/TopBar.vue'
-import { save } from './ui/actions'
+import { guardLeaving, save, watchUndo } from './ui/actions'
 import { graphicsHooks } from './ui/graphicsNotices'
 import { installCoordinateKeys } from './ui/coordinateKeys'
 
@@ -44,12 +47,20 @@ async function created() {
   const { registerCommands } = await import('./commands/register')
   const { installSpaceInput } = await import('./commands/space')
   const { installOrtho } = await import('./commands/ortho')
+  const { installPointInput } = await import('./commands/pointInput')
+  const { installOverlay } = await import('./commands/overlay')
+  const { installFunctionKeys } = await import('./commands/drafting')
   const { installSolidShading } = await import('./commands/solidMesh')
   const { startAutosave, watchDocument } = await import('./io/autosave')
   const app = AcApDocManager.instance
   registerCommands()
   installSpaceInput()
+  installPointInput()
   installOrtho()
+  installFunctionKeys()
+  installOverlay()
+  guardLeaving()
+  watchUndo()
   installSolidShading()
   const guard = () => app.curView && guardGraphics(app.curView as AcTrView2d, graphicsHooks)
   guard()
@@ -119,5 +130,10 @@ window.addEventListener(
     <SaveDialog />
     <PlotDialog />
     <TableDialog />
+    <KeysDialog />
+    <template v-if="state.ready">
+      <DraftBar />
+      <SnapMenu v-if="state.snapMenu" />
+    </template>
   </template>
 </template>

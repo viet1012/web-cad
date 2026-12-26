@@ -10,7 +10,7 @@ import { tx } from './db'
 import { StaleExport } from './exportDxf'
 import { addVersion, drawingFor, gunzip, linkName, showHistory } from './history'
 import { keepOriginal, showOriginals } from './originals'
-import { backgroundDxf, isExporting } from './save'
+import { autoWrite, backgroundDxf, isExporting, refreshTarget, wantsAutoWrite } from './save'
 import { takeSource } from './source'
 
 export interface Backup {
@@ -29,6 +29,8 @@ const INTERVAL = 60_000
 /** Bản vẽ lớn mất cả phút để xuất, nên giãn ra theo thời gian xuất, nhưng không quá mức này. */
 const MAX_INTERVAL = 4 * 60_000
 const OVERDUE = 6 * 60_000
+/** Tự ghi vào file mỗi phút; nếu lần nào cũng vào lịch sử thì các bản cũ bị đẩy ra hết. */
+const RECORD_EVERY = 15 * 60_000
 /** Chờ người dùng ngơi tay chừng này rồi mới lưu nền. */
 const IDLE = 3000
 
@@ -53,6 +55,10 @@ interface Track {
   version: number
   /** Phiên bản đã có trong bản dự phòng. */
   backedUp: number
+  /** Phiên bản đã nằm trong file trên máy. */
+  written: number
+  /** Lúc ghi vào lịch sử gần nhất. */
+  recordedAt: number
   /** Lúc có thay đổi đầu tiên chưa nằm trong bản dự phòng. */
   unsafeSince: number
   /** Khoảng cách giữa hai lần sao lưu. */
@@ -111,16 +117,19 @@ export function markChanged() {
 }
 
 /** Ghi nhận bản vẽ đang mở đã được lưu ra file, đồng thời tạo một bản trong lịch sử. */
-export function markSaved(name: string, saved: { dxf: Blob; track?: Track; version?: number }) {
+export function markSaved(name: string, saved: { dxf: Blob; track?: Track; version?: number }, auto = false) {
   const { dxf, track } = saved
   if (!track) return
   track.name = name
   // Sửa thêm trong lúc đang ghi file thì vẫn còn thay đổi chưa lưu.
   if (track.version === saved.version) track.dirty = false
+  track.written = saved.version ?? track.written
   if (track === current) {
     state.fileName = name
     state.dirty = track.dirty
   }
+  if (auto && Date.now() - track.recordedAt < RECORD_EVERY) return
+  track.recordedAt = Date.now()
   void track.drawing
     .then(async drawing => {
       await linkName(drawing, name)
@@ -202,6 +211,8 @@ export function watchDocument(operation?: number) {
       name: from?.name ?? (doc.fileName || 'Bản vẽ mới'),
       version: 0,
       backedUp: 0,
+      written: from ? -1 : 0,
+      recordedAt: 0,
       unsafeSince: 0,
       interval: INTERVAL,
       // Bản vừa khôi phục khác với file trên máy cho tới khi được lưu.
@@ -218,6 +229,7 @@ export function watchDocument(operation?: number) {
   state.fileName = track.name
   state.dirty = track.dirty
   state.autosavedAt = 0
+  refreshTarget()
   const shown = track
   void shown.drawing.then(async id => {
     if (shown !== current) return
@@ -228,9 +240,22 @@ export function watchDocument(operation?: number) {
 
 let backingUp = false
 
+async function storeBackup(track: Track, dxf: Blob, at: number, started: number) {
+  const gz = new Blob([await gzipDxf(dxf)])
+  await tx('backups', 'readwrite', s =>
+    s('backups').put({ id: track.id, name: track.name, time: Date.now(), size: gz.size, gz } satisfies Backup)
+  )
+  track.backedUp = at
+  track.unsafeSince = started
+  if (track === current) state.autosavedAt = Date.now()
+  for (const old of (await listBackups()).slice(KEEP)) await removeBackup(old.id)
+}
+
 export async function backupNow(): Promise<boolean> {
   const track = current
-  if (backingUp || isExporting() || !state.ready || commandRunning || !track || track.version === track.backedUp) return false
+  if (backingUp || isExporting() || !state.ready || commandRunning || !track) return false
+  const toFile = () => wantsAutoWrite() && track.version !== track.written
+  if (track.version === track.backedUp && !toFile()) return false
   backingUp = true
   try {
     const at = track.version
@@ -238,15 +263,14 @@ export async function backupNow(): Promise<boolean> {
     const urgent = () => performance.now() - track.unsafeSince > OVERDUE
     const started = performance.now()
     const dxf = await backgroundDxf(() => track !== current || track.version !== at, { gentle: true, urgent })
-    track.interval = Math.min(Math.max(INTERVAL, (performance.now() - started) * 5), MAX_INTERVAL)
-    const gz = new Blob([await gzipDxf(dxf)])
-    await tx('backups', 'readwrite', s =>
-      s('backups').put({ id: track.id, name: track.name, time: Date.now(), size: gz.size, gz } satisfies Backup)
-    )
-    track.backedUp = at
-    track.unsafeSince = started
-    if (track === current) state.autosavedAt = Date.now()
-    for (const old of (await listBackups()).slice(KEEP)) await removeBackup(old.id)
+    const pace = () => (track.interval = Math.min(Math.max(INTERVAL, (performance.now() - started) * 5), MAX_INTERVAL))
+    pace()
+    try {
+      if (at !== track.backedUp) await storeBackup(track, dxf, at, started)
+    } finally {
+      // Kho của trình duyệt đầy thì vẫn phải ghi được ra file.
+      if (toFile() && (await autoWrite({ dxf, track, version: at }, () => track.written < at))) pace()
+    }
     return true
   } catch (error) {
     if (error instanceof StaleExport) return false
