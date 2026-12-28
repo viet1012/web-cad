@@ -48,6 +48,25 @@ class RevisionCmd extends WriteCommand {
     else this.warn('There is no revised sheet yet. Ask the AI agent to draw a product, or type "đổi … thành …".')
   }
 }
+class CheckTextCmd extends WriteCommand {
+  async execute() {
+    const { toggleCheck } = await import('../ui/check')
+    if (!toggleCheck()) this.warn('This drawing has no text read from a scan.')
+  }
+}
+class ScanImageCmd extends WriteCommand {
+  async execute() {
+    const { toggleUnderlay } = await import('../ui/underlay')
+    if (!toggleUnderlay()) this.warn('There is no original image for this drawing. Open the scan again to get it.')
+  }
+}
+class CleanScanCmd extends WriteCommand {
+  async execute() {
+    const { cleanScan } = await import('../ui/check')
+    const done = cleanScan()
+    if (done && !done.rings && !done.dashes && !done.lines) this.warn('Found no broken circles, broken center lines or duplicate lines.')
+  }
+}
 class VersionCmd extends WriteCommand {
   async execute() {
     const { createVersion } = await import('../ui/actions')
@@ -123,6 +142,9 @@ export const COMMANDS: Spec[] = [
   { name: 'saveversion', aliases: ['SV'], label: 'Save version', tip: 'Keep the current state as a version, with a note', cmd: () => new VersionCmd() },
   { name: 'compare', aliases: [], label: 'Compare with file', tip: 'Compare this drawing with another DWG or DXF file', cmd: () => new CompareCmd() },
   { name: 'revision', aliases: [], label: 'Revised sheet', tip: 'Show what changed between the original sheet and the revised sheet', cmd: () => new RevisionCmd() },
+  { name: 'checktext', aliases: ['CT'], label: 'Check scanned text', tip: 'Compare text read from a scan with the original image', cmd: () => new CheckTextCmd() },
+  { name: 'scanimage', aliases: ['SI'], label: 'Original image', tip: 'Show or hide the scanned image under the drawing', cmd: () => new ScanImageCmd() },
+  { name: 'cleanscan', aliases: ['CLS'], label: 'Clean up scan', tip: 'Rebuild circles, center lines and hidden lines that a scan broke into pieces, and delete duplicate lines', cmd: () => new CleanScanCmd() },
   { name: 'agentrules', aliases: [], label: 'Agent Rules', tip: 'Choose the rule files that the AI agent follows', cmd: () => new AgentRulesCmd() },
   { name: 'csvg', aliases: ['SVGOUT'], label: '', tip: 'Export the drawing as SVG', cmd: () => new SvgCmd() },
   { name: 'plotwindow', aliases: [], label: '', tip: 'Pick the area to plot', cmd: () => new PlotWindowCmd() },

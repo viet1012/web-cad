@@ -100,6 +100,7 @@ export const PANELS: Panel[] = [
 
   { id: 'scad-cleanup', tab: 'scad-manage', title: 'Cleanup', buttons: large('purge', 'overkill') },
   { id: 'scad-versions', tab: 'scad-manage', title: 'Versions', buttons: large('history', 'saveversion', 'compare', 'revision') },
+  { id: 'scad-scan', tab: 'scad-manage', title: 'Scan', buttons: large('checktext', 'scanimage', 'cleanscan') },
 
   { id: 'scad-plot', tab: 'scad-output', title: 'Plot', buttons: large('plot') },
   { id: 'scad-layouts', tab: 'scad-output', title: 'Layouts', buttons: large('layout', 'mview') },

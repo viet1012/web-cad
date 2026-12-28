@@ -49,6 +49,14 @@ html.dark:root {
   position: absolute;
   pointer-events: none;
 }
+.scan-underlay {
+  overflow: hidden;
+}
+.scan-underlay canvas {
+  position: absolute;
+  inset: 0 auto auto 0;
+  transform-origin: 0 0;
+}
 .revision-overlay {
   opacity: 0.6;
 }

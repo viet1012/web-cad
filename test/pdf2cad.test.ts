@@ -9,9 +9,9 @@ import { convert, findService, kindOf, scaleText } from '../src/io/pdf2cad.ts'
 const seen: string[] = []
 let sent = ''
 let polls = 0
-let behave: 'ok' | 'fail' | 'slow' | 'reject' = 'ok'
+let behave: 'ok' | 'fail' | 'slow' | 'reject' | 'blind' = 'ok'
 const ID = 'a'.repeat(32)
-const report = (page: number, more = {}) => ({ page, kind: 'raster', scale: 2, scale_source: 'dims', counts: { OCR: 5 }, output: `Bản vẽ số 1_p00${page}.dxf`, error: null, warning: null, ...more })
+const report = (page: number, more = {}) => ({ page, kind: 'raster', scale: 2, scale_source: 'dims', counts: { OCR: 5 }, output: `Bản vẽ số 1_p00${page}.dxf`, error: null, warning: null, view_rotated: 90, ...more })
 const job = (more = {}) => ({ id: ID, status: 'running', message: '', percent: 40, stage: 'Nhận dạng chữ (OCR)', queue_position: null, reports: [], ...more })
 
 const body = async (req: IncomingMessage) => {
@@ -38,8 +38,18 @@ const fake = createServer(async (req, res) => {
     return json(job({ status: 'done', percent: 100, reports: [report(2, { output: null, error: 'trang hỏng' }), report(1)] }))
   }
   if (path === `/api/jobs/${ID}/files/Bản vẽ số 1_p001.dxf`) return res.writeHead(200, { 'content-type': 'application/dxf' }).end('0\nEOF\n')
+  const picture = /^\/api\/jobs\/a+\/pdf\/0\/1\.png\?dpi=(\d+)$/.exec(path)
+  if (picture && behave !== 'blind') return res.writeHead(200, { 'content-type': 'image/png' }).end(png((22 * Number(picture[1])), 17 * Number(picture[1])))
   json({ detail: 'Không có file' }, 404)
 })
+/** Phần đầu của một ảnh PNG, đủ để biết khổ ảnh. */
+function png(width: number, height: number) {
+  const b = Buffer.alloc(33)
+  b.writeUInt32BE(0x89504e47, 0)
+  b.writeUInt32BE(width, 16)
+  b.writeUInt32BE(height, 20)
+  return b
+}
 
 let app: Server
 let base: URL
@@ -87,6 +97,18 @@ test('chuyển file qua máy chủ của app: gửi đúng lựa chọn, nhận 
   assert.deepEqual([...new Set(steps)], ['Đang gửi file', 'Đang chờ, thứ 2 trong hàng', 'Nhận dạng chữ (OCR)', 'Đang nhận bản vẽ'])
   await new Promise(r => setTimeout(r, 50))
   assert.equal(seen.at(-1), `DELETE /api/jobs/${ID}`)
+})
+
+test('lấy ảnh trang gốc để soát chữ; trang khổ lớn thì giảm độ nét, không có ảnh thì vẫn mở được', async () => {
+  behave = 'ok'
+  const { picture, dxf } = (await convert(file, options, { base, every: 5 }))[0]
+  // Khổ 22 × 17 inch ở 300 dpi là 34 triệu điểm, quá mức cho phép.
+  assert.ok(dxf && picture && picture.width * picture.height <= 20e6 && picture.width * picture.height > 19e6)
+  assert.ok(Math.abs(picture.mm * picture.width - 22 * 25.4 * 2) < 1e-6)
+  assert.equal(picture.turns, 1)
+  behave = 'blind'
+  const blind = (await convert(file, options, { base, every: 5 }))[0]
+  assert.ok(blind.dxf && !blind.picture)
 })
 
 test('báo đúng lý do khi dịch vụ từ chối hoặc hỏng giữa chừng', async () => {

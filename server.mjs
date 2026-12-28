@@ -50,9 +50,9 @@ const hashed = /[\\/]assets[\\/].*-[\w-]{8}(\.\w+)+$/
 export function handle(req, res) {
   let path
   try {
-    const { pathname } = new URL(req.url, 'http://x')
+    const { pathname, search } = new URL(req.url, 'http://x')
     const ask = relayed.exec(pathname)
-    if (ask) return relay(req, res, ask[1])
+    if (ask) return relay(req, res, ask[1] + search)
     path = normalize(decodeURIComponent(pathname))
   } catch {
     return res.writeHead(400).end()

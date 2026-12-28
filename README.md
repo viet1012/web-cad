@@ -89,7 +89,18 @@ tính tỷ lệ theo số kích thước. Trình duyệt không chạy được 
 - Dịch vụ nằm ở máy khác: đặt `PDF2CAD_URL=http://<địa chỉ máy>:5020` trong `.env` rồi chạy lại `npm run dev` hoặc `npm start`. Mặc định là `http://127.0.0.1:5020`.
 - `npm run dev` và `npm start` tự chuyển tiếp `/pdf2cad/api/` sang dịch vụ. Đặt app trên IIS, Nginx, Spring Boot thì phải tự cấu hình chuyển tiếp như vậy.
 - Chuyển xong hoặc bấm Dừng thì app xoá file và kết quả khỏi dịch vụ. Tên file vẫn còn trong nhật ký truy cập của pdf2cad.
-- Bản vừa chuyển tính là **chưa lưu**. Chữ trên bản scan do máy đọc: so lại số kích thước với bản gốc, nhất là chữ ở layer `TEXT_CHECK`.
+- Bản vừa chuyển tính là **chưa lưu**.
+- Chữ trên bản scan do máy đọc nên có thể sai. Mở xong là hiện bảng **Soát chữ máy đọc** (mở lại bằng `CHECKTEXT`, `CT`, hoặc Manage → Check scanned text):
+  - Mỗi chữ có ảnh gốc cắt đúng chỗ. Enter là xác nhận hoặc lưu chữ vừa sửa rồi sang chữ kế, ↑ ↓ để chuyển, Undo để làm lại.
+  - Mục **Nghi ngờ** là chữ máy đọc không chắc hoặc có số lệch với hình (layer `TEXT_CHECK`). Mục **Các số còn lại** là số máy cho là đúng, vẫn nên xem qua.
+  - Chữ đã soát chuyển sang layer `TEXT_OCR` và được đánh dấu trong bản vẽ, lưu DWG hay DXF rồi mở lại thì soát tiếp từ chỗ dừng. File đã chuyển từ trước mà còn chữ nghi ngờ thì lúc mở app sẽ nhắc.
+  - Ảnh gốc chỉ giữ trong trình duyệt đã chuyển file, tối đa 15 bản gần nhất, tìm theo tên file. Máy khác mở bản vẽ thì vẫn soát được nhưng không có ảnh.
+  - Mục **Nét sót** liệt kê chỗ trên giấy có nét mà bản vẽ thiếu, dấu mộc tròn thì bỏ qua. Vẽ bù xong thì dòng đó tự hết.
+- Ảnh gốc nằm mờ ngay dưới bản vẽ, nét còn thiếu có màu cam. Bật tắt bằng `SCANIMAGE` (`SI`).
+- Mở bản vừa chuyển thì app tự dọn nét: đường tròn, cung, đường tâm, nét khuất bị vỡ thành từng đoạn được dựng lại thành một đối tượng, nét trùng thì bỏ.
+  Undo một lần là về như cũ. Bản đã chuyển từ trước thì chạy `CLEANSCAN` (`CLS`).
+- File TIFF khổ A quét ở 150 đến 600 dpi mà ghi nhầm 72 hay 96 dpi thì app sửa lại trước khi gửi, để bản vẽ đúng khổ giấy.
+- "Xoá dấu mộc" có thể xoá nhầm chữ trong bảng nếu mã hàng chứa chữ giống dấu mộc. Thấy cả một vùng ở mục **Nét sót** thì chuyển lại và bỏ chọn ô này.
 - Dịch vụ chưa chạy: PDF xuất từ phần mềm CAD vẫn mở được bằng **Mở không cần dịch vụ** (bộ đọc PDF của thư viện, chạy ngay trong trình duyệt,
   cần Chrome hoặc Edge đời mới). Bản scan thì không.
 - File `.dft`, `.top`, `.sldprt`, `.ipt` là định dạng riêng, phải mở bằng phần mềm gốc rồi xuất ra DWG, DXF hoặc PDF.

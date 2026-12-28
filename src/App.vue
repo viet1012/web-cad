@@ -11,6 +11,7 @@ import { keepWorkingInBackground } from './perf/backgroundFrames'
 import { guardGraphics } from './perf/graphics'
 import { state } from './state'
 import AgentRulesDialog from './ui/AgentRulesDialog.vue'
+import CheckPanel from './ui/CheckPanel.vue'
 import CompareFrame from './ui/CompareFrame.vue'
 import DraftBar from './ui/DraftBar.vue'
 import HistoryPanel from './ui/HistoryPanel.vue'
@@ -24,7 +25,9 @@ import StartScreen from './ui/StartScreen.vue'
 import TableDialog from './ui/TableDialog.vue'
 import TopBar from './ui/TopBar.vue'
 import { guardLeaving, importPdfHere, openHere, run, save, watchUndo } from './ui/actions'
+import { check, installCheck, lookForScan } from './ui/check'
 import { onScanned } from './ui/scan'
+import { installUnderlay } from './ui/underlay'
 import { installRevision, revision } from './ui/revision'
 import { graphicsHooks } from './ui/graphicsNotices'
 import { installCoordinateKeys } from './ui/coordinateKeys'
@@ -84,6 +87,8 @@ async function created() {
   watchUndo()
   installSolidShading()
   installRevision()
+  installCheck()
+  installUnderlay()
   const guard = () => app.curView && guardGraphics(app.curView as AcTrView2d, graphicsHooks)
   guard()
   const { keepTabOrder } = await import('./ui/ribbonTabs')
@@ -104,6 +109,7 @@ async function created() {
     paint()
     rememberLayouts()
     watchDocument(args.operationId)
+    void lookForScan()
     state.ready = true
   })
   const { leaveMissingLayout } = await import('./commands/layouts')
@@ -117,6 +123,7 @@ async function created() {
   else if (state.source?.kind === 'new') await app.newDocument()
   else if (app.curDocument?.database && app.curDocument.fileName) {
     watchDocument()
+    void lookForScan()
     state.ready = true
   }
   if (import.meta.env.DEV || location.search.includes('debug')) Object.assign(window, { cad: app, cadState: state, cadExport: exportDxf })
@@ -131,7 +138,7 @@ watch(
 )
 
 watch(
-  () => (history.open || (revision.open && !!revision.now)) && state.ready,
+  () => (history.open || check.open || (revision.open && !!revision.now)) && state.ready,
   open => document.documentElement.classList.toggle('history-open', open)
 )
 
@@ -163,6 +170,7 @@ window.addEventListener(
     <Viewer locale="default" :local-file="file" :base-url="dataUrl" @create="created" />
     <HistoryPanel v-if="history.open && state.ready" />
     <RevisionPanel v-if="revision.open && revision.now && state.ready" />
+    <CheckPanel v-if="check.open && state.ready" />
     <CompareFrame v-if="state.compare" :data-url="dataUrl" />
     <SaveDialog />
     <PlotDialog />

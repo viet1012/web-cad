@@ -1,9 +1,9 @@
-/** Kho lưu trên trình duyệt: bản dự phòng, lịch sử phiên bản. */
-export type Store = 'backups' | 'versions' | 'contents' | 'names' | 'originals'
+/** Kho lưu trên trình duyệt: bản dự phòng, lịch sử phiên bản, ảnh scan gốc. */
+export type Store = 'backups' | 'versions' | 'contents' | 'names' | 'originals' | 'scans'
 
 function open(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const r = indexedDB.open('web-cad', 3)
+    const r = indexedDB.open('web-cad', 4)
     r.onupgradeneeded = () => {
       const db = r.result
       if (!db.objectStoreNames.contains('backups')) db.createObjectStore('backups', { keyPath: 'id' })
@@ -13,6 +13,7 @@ function open(): Promise<IDBDatabase> {
         db.createObjectStore('names', { keyPath: 'name' })
       }
       if (!db.objectStoreNames.contains('originals')) db.createObjectStore('originals', { keyPath: 'id' })
+      if (!db.objectStoreNames.contains('scans')) db.createObjectStore('scans', { keyPath: 'drawing' })
     }
     r.onsuccess = () => {
       // Tab khác cần nâng cấp kho thì nhường, không chặn.

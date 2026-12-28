@@ -1,9 +1,9 @@
-import { ElMessage } from 'element-plus'
 import { reactive } from 'vue'
 
 import { expectConverted } from '../io/autosave'
 import { convert, findService, kindOf, type Options, type Page, type Progress, type Service } from '../io/pdf2cad'
 import { state } from '../state'
+import { expectScan } from './check'
 
 /** Hộp thoại đổi PDF, ảnh scan sang bản vẽ. */
 export const scan = reactive({
@@ -81,6 +81,6 @@ export function openPage(page: Page) {
   if (!page.dxf) return
   state.dialog = null
   expectConverted(page.name)
+  if (page.read) expectScan(page, scan.options.removeStamps)
   open(new File([page.dxf], page.name))
-  if (page.read) ElMessage({ type: 'info', duration: 15000, showClose: true, message: 'Chữ trên bản này do máy đọc từ ảnh. Hãy so lại số kích thước với bản gốc, nhất là chữ ở layer TEXT_CHECK.' })
 }
