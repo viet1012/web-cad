@@ -189,6 +189,42 @@ async function recordOpened(track: Track, source?: Blob) {
   }
 }
 
+/** Lượt hỏi Agent đang chạy: bản vẽ và phiên bản của nó lúc hỏi. */
+let turn: { track?: Track; version?: number; note: string } | undefined
+
+/** Người dùng vừa gửi một câu cho Agent. */
+export function agentAsked(note: string) {
+  // Lượt trước bị dừng giữa chừng thì vẫn giữ lại phần đã vẽ.
+  agentDone()
+  turn = { track: current, version: current?.version, note }
+}
+
+/** Agent trả lời xong: bản vẽ có đổi thì tạo một mốc, để xem lại được từng lần vẽ. */
+export function agentDone() {
+  const track = current
+  const done = turn
+  turn = undefined
+  if (!done || !track || !track.version || (track === done.track && track.version === done.version)) return
+  void recordTurn(track, done.note).catch(warnHistory)
+}
+
+async function recordTurn(track: Track, note: string) {
+  for (let i = 0; i < 60; i++) {
+    await new Promise(r => setTimeout(r, 500))
+    if (track !== current) return
+    if (commandRunning || (AcApDocManager.instance.curView as AcTrView2d).isProcessingEntities) continue
+    const at = track.version
+    try {
+      const dxf = await backgroundDxf(() => track !== current || track.version !== at)
+      await addVersion(await track.drawing, 'agent', note, dxf)
+      return
+    } catch (error) {
+      // Người dùng sửa tiếp hoặc bấm Lưu xen vào thì xuất lại.
+      if (!(error instanceof StaleExport)) throw error
+    }
+  }
+}
+
 /** Theo dõi mọi thay đổi trên bản vẽ vừa được kích hoạt. */
 export function watchDocument(operation?: number) {
   const doc = AcApDocManager.instance.curDocument

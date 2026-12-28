@@ -71,7 +71,7 @@ test('nhận ra file mở thẳng, file cần chuyển và file không mở đư
 test('ghi tỷ lệ dễ hiểu, không đoán bừa', () => {
   assert.match(scaleText({ scale: 2, scale_source: 'dims' }), /^Tỷ lệ 1:2, tính theo số kích thước/)
   assert.match(scaleText({ scale: 0.5, scale_source: 'title-block' }), /^Tỷ lệ 2:1, theo khung tên/)
-  assert.match(scaleText({ scale: 1, scale_source: 'free' }), /không theo tỷ lệ/)
+  assert.match(scaleText({ scale: 1, scale_source: 'free' }), /tạm lấy 1:1$/)
   assert.match(scaleText({ scale: 1, scale_source: 'default' }), /không tìm thấy/)
 })
 

@@ -9,6 +9,7 @@ import { closing, createDrawer, drawSection } from '../src/ai/draw/index.ts'
 import { drawPlate } from '../src/ai/draw/plate.ts'
 import { evaluate, expand, readProduct, resolve, toRound } from '../src/ai/draw/product.ts'
 import { drawRound } from '../src/ai/draw/round.ts'
+import { spokenTolerances } from '../src/ai/draw/tolerance.ts'
 import { addRule, AGENT_PROMPT, rules, withRules } from '../src/ai/rules.ts'
 import { installDimensionDxf } from '../src/io/dimensions.ts'
 import { blank, open, throughDwg, toDxf, VERSIONS } from './helpers.ts'
@@ -328,4 +329,38 @@ test('vẽ xong thì người dùng đọc đúng câu app viết, kể cả c�
   assert.match(await result('vẽ tube x to', "return scad.product(cad, 'TUBE-X', { D: 40, d: 9, L: 30 })"), /^Bảng TUBE-X không có D40 d9/)
   assert.equal(await result('vẽ trụ D30 L100 rồi tính khối lượng', 'return scad.round(cad, { D: 30, L: 100 })'), undefined)
   assert.equal(await result('đếm vòng tròn', 'return 5'), undefined)
+})
+
+test('dung sai người dùng gõ: đọc đúng số và đúng kích thước', () => {
+  const read = (t: string) => spokenTolerances(t).map(s => [s.slot ?? '?', ...s.tol])
+  for (const [text, want] of [
+    ['vẽ ống D45 d31 L80, dung sai lỗ +0.005/0, vật liệu SUJ2', [['bore', 0.005, 0]]],
+    ['vẽ trụ D30 L100 dung sai dài ±0,1', [['L', 0.1, -0.1]]],
+    ['vẽ ống D30 0/-0.2 d9 +0.1/-0.1 L50 +0.3/+0.1', [['D', 0, -0.2], ['bore', 0.1, -0.1], ['L', 0.3, 0.1]]],
+    ['dung sai +0.02/0 cho lỗ', [['bore', 0.02, 0]]],
+    ['đường kính ngoài -0.02/-0.05, chiều dài +/-0.5', [['D', -0.02, -0.05], ['L', 0.5, -0.5]]],
+    ['vẽ ống D45 d31 L80 dung sai ±0.05', [['?', 0.05, -0.05]]],
+    ['vẽ punch L60, đầu Ø13 dày 5, mã AB-12/30, ngày 26/12, tỷ lệ 1/2', []]
+  ] as const) assert.deepEqual(read(text), want, text)
+})
+
+test('mô hình bỏ sót dung sai thì app tự thêm, không gắn được thì cảnh báo', async () => {
+  const draw = async (asked: string, code: string) => {
+    delete (globalThis as { scad?: unknown }).scad
+    const db = await blank()
+    const r = await run(db, code, [asked])
+    assert.equal(r.success, true, r.error)
+    return { db, reply: (r.data as { reply: string }).reply }
+  }
+  const tube = 'return scad.round(cad, { D: 45, L: 80, bores: [{ D: 31 }] })'
+  const a = await draw('vẽ ống D45 d31 L80, dung sai lỗ +0.005/0, vật liệu SUJ2', tube)
+  assert.match(a.reply, /Ø31 \(\+0\.005\/0\)/)
+  assert.ok(!/chưa có dung sai|Lưu ý/.test(a.reply), a.reply)
+  assert.ok(dims(a.db).some(d => d.dimensionText?.includes('+0.005^ 0')))
+  // Mô hình viết sai kiểu, hoặc ghi nhầm số: theo đúng lời người dùng.
+  for (const bore of ["tol: '+0.005/0'", 'tolD: [0.005, 0]', 'tol: { upper: 0.005, lower: 0 }', 'tol: [0, 0.005]', 'tol: [0.5, 0]'])
+    assert.match((await draw('vẽ ống D45 d31 L80, dung sai lỗ +0.005/0', `return scad.round(cad, { D: 45, L: 80, bores: [{ D: 31, ${bore} }] })`)).reply, /Ø31 \(\+0\.005\/0\)/, bore)
+  assert.match((await draw('vẽ ống D45 d31 L80 dung sai ±0.05', tube)).reply, /Lưu ý: Bạn có nêu dung sai ±0\.05/)
+  assert.match((await draw('vẽ trụ D45 L80, dung sai D 0/-0.0005', 'return scad.round(cad, { D: 45, L: 80 })')).reply, /Ø45 \(0\/-0\.0005\)/)
+  assert.match((await draw('vẽ tấm 50x40x10 dung sai ±0.2', 'return scad.plate(cad, { W: 50, H: 40, T: 10 })')).reply, /nêu dung sai ±0\.2 nhưng hình chưa ghi/)
 })

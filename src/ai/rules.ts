@@ -79,8 +79,8 @@ export function ruleApplies(rule: Rule, asked: string) {
 /** Chữ của một tin nhắn, theo dạng của từng nhà cung cấp AI. */
 export const textOf = (m: { content?: unknown; parts?: unknown }) => [m.content ?? m.parts].flat().map(p => (typeof p === 'string' ? p : ((p as { text?: string } | undefined)?.text ?? ''))).join(' ')
 
-/** Lược prompt hệ thống rồi chèn quy tắc đang bật và phần `more` của app (cách vẽ, chữ trên bản vẽ) vào cuối. Dò theo nội dung nên đúng với mọi nhà cung cấp AI. */
-export function withRules(body: unknown, list: Rule[], more: (asked: string[]) => string = () => ''): { body: unknown; used: string[] } {
+/** Lược prompt hệ thống rồi chèn quy tắc đang bật và phần `more` của app (cách vẽ, chữ trên bản vẽ) vào cuối. `fresh`: người dùng vừa hỏi, không phải Agent đang làm tiếp. Dò theo nội dung nên đúng với mọi nhà cung cấp AI. */
+export function withRules(body: unknown, list: Rule[], more: (asked: string[], fresh: boolean) => string = () => ''): { body: unknown; used: string[] } {
   if (typeof body !== 'string' || !body.includes(AGENT_PROMPT)) return { body, used: [] }
   try {
     const request = JSON.parse(body)
@@ -100,7 +100,7 @@ export function withRules(body: unknown, list: Rule[], more: (asked: string[]) =
     const next = JSON.stringify(request, (_, value) => {
       if (done || typeof value !== 'string' || !value.startsWith(AGENT_PROMPT)) return value
       done = true
-      return slimPrompt(value, talk, request.tools) + extra + more(talk.filter(m => m.role === 'user').map(textOf).filter(Boolean))
+      return slimPrompt(value, talk, request.tools) + extra + more(talk.filter(m => m.role === 'user').map(textOf).filter(Boolean), talk.at(-1)?.role === 'user' && !!textOf(talk.at(-1)))
     })
     return done ? { body: next, used: [...on, ...tables].map(r => r.name) } : { body, used: [] }
   } catch {

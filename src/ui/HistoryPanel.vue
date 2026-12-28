@@ -82,7 +82,7 @@ function extra(v: Version) {
         </label>
       </li>
     </ol>
-    <p v-else class="empty">Chưa có bản nào. Mỗi lần bạn lưu file hoặc bấm Tạo mốc, một bản sẽ xuất hiện ở đây.</p>
+    <p v-else class="empty">Chưa có bản nào. Mỗi lần bạn lưu file, bấm Tạo mốc hoặc Agent vẽ xong, một bản sẽ xuất hiện ở đây.</p>
 
     <section v-if="originals.list.length" class="originals">
       <h3>File gốc, nguyên vẹn như lúc mở</h3>

@@ -33,9 +33,11 @@ export const LAYERS = [
 ]
 
 export const fmt = (v: number) => String(Number(v.toFixed(3)))
-const signed = (v: number) => (v > 0 ? `+${fmt(v)}` : fmt(v))
+/** Dung sai có khi nhỏ hơn 0.001. */
+export const fmtTol = (v: number) => String(Number(v.toFixed(5)))
+const signed = (v: number) => (v > 0 ? `+${fmtTol(v)}` : fmtTol(v))
 /** Dung sai đối xứng ghi ±, còn lại ghi hai dòng chồng nhau. Trong DXF dấu ^ phải kèm một dấu cách, nếu không bị hiểu là ký tự điều khiển. */
-export const tolText = (t?: Tol) => (!t ? '' : t[0] === -t[1] ? `%%p${fmt(t[0])}` : `{\\H0.7x;\\S${signed(t[0])}^ ${signed(t[1])};}`)
+export const tolText = (t?: Tol) => (!t ? '' : t[0] === -t[1] ? `%%p${fmtTol(t[0])}` : `{\\H0.7x;\\S${signed(t[0])}^ ${signed(t[1])};}`)
 
 /** Chọn tỷ lệ in nhỏ nhất mà hình và chỗ ghi kích thước vừa khổ A4 ngang. */
 export const pickScale = (width: number, height: number) => SCALES.find(k => width / k <= 170 && height / k <= 80) ?? SCALES[SCALES.length - 1]
@@ -101,7 +103,7 @@ export class Sheet {
   }
   /** Kích thước thẳng. `value` là số người dùng yêu cầu; thư viện đo lại hình rồi so với số này. */
   dim(p1: Point, p2: Point, at: number, vertical: boolean, value: number, prefix = '', tol?: Tol) {
-    this.labels.push(`${prefix.replace('%%c', 'Ø')}${fmt(value)}${!tol ? '' : tol[0] === -tol[1] ? `±${fmt(tol[0])}` : ` (${signed(tol[0])}/${signed(tol[1])})`}`)
+    this.labels.push(`${prefix.replace('%%c', 'Ø')}${fmt(value)}${!tol ? '' : tol[0] === -tol[1] ? `±${fmtTol(tol[0])}` : ` (${signed(tol[0])}/${signed(tol[1])})`}`)
     if (tol) this.tolerances++
     const dimLine: Point = vertical ? [at, (p1[1] + p2[1]) / 2] : [(p1[0] + p2[0]) / 2, at]
     const k = this.k

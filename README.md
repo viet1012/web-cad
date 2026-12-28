@@ -127,6 +127,8 @@ tính tỷ lệ theo số kích thước. Trình duyệt không chạy được 
 ## Lịch sử và so sánh
 
 - Mỗi lần mở file, lưu file hoặc bấm Tạo mốc sẽ ghi một bản. Nội dung không đổi thì không ghi trùng.
+- Agents trả lời xong mà bản vẽ có đổi thì app tự ghi một mốc, ghi chú bằng câu người dùng đã gõ. Mốc này giữ 40 bản gần nhất, tính riêng với các bản khác;
+  bấm **Ghi chú** để sửa lại ghi chú thì mốc đó không tự xoá nữa.
 - Lịch sử gắn với tên file (không phân biệt DWG hay DXF) và nằm trong IndexedDB của trình duyệt.
   Xoá dữ liệu trình duyệt là mất lịch sử; đổi máy hoặc đổi trình duyệt thì không thấy.
 - Hai file khác nhau nhưng trùng tên sẽ chung một lịch sử.

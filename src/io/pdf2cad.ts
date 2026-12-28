@@ -106,11 +106,11 @@ const SOURCE: Record<string, string> = {
   'title-block': 'theo khung tên',
   label: 'theo khung tên',
   ocr: 'theo khung tên',
-  free: 'bản vẽ ghi không theo tỷ lệ, tạm lấy 1:1'
 }
 const tidy = (n: number) => String(Math.round(n * 1000) / 1000)
 export function scaleText({ scale, scale_source: from }: Pick<Report, 'scale' | 'scale_source'>) {
-  if (from === 'free') return `Tỷ lệ: ${SOURCE.free}`
+  // Lý do đã nằm trong cảnh báo của dịch vụ.
+  if (from === 'free') return 'Tỷ lệ: tạm lấy 1:1'
   if (!SOURCE[from]) return 'Tỷ lệ: không tìm thấy trên bản vẽ, tạm lấy 1:1 theo khổ giấy'
   return `Tỷ lệ ${scale >= 1 ? `1:${tidy(scale)}` : `${tidy(1 / scale)}:1`}, ${SOURCE[from]}`
 }

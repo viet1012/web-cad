@@ -2,7 +2,8 @@ import { AcApDocManager } from '@mlightcad/cad-simple-viewer'
 import { ElMessageBox } from 'element-plus'
 
 import { installDefaultModel } from './defaultModel'
-import { closing, createDrawer, drawSection } from './draw'
+import { agentAsked, agentDone } from '../io/autosave'
+import { closing, createDrawer, drawSection, turnNote } from './draw'
 import { localAnswer } from './draw/answer'
 import { drawingSection, drawingText } from './drawingText'
 import { isLocalHost } from './host'
@@ -46,9 +47,29 @@ function more(questions: string[]) {
   return drawSection(rules.list) + openDrawing() + closing(rules.list, asked, AcApDocManager.instance.curDocument?.database)
 }
 
+/** Mô hình còn gọi công cụ, tức là lượt này chưa xong. */
+const CALLS_TOOL = /"tool_calls"\s*:\s*\[\s*\{|"finish_reason"\s*:\s*"tool_calls"|"tool_use"|"function_?[cC]all"/
+
 /** Mọi yêu cầu AI đều đi qua đây, nên cũng là chỗ lược prompt và chèn quy tắc cho Agents. Mô hình chạy trong máy hoặc mạng nội bộ thì không hỏi. */
 const guarded: typeof fetch = async (input, init) => {
-  const { body, used } = withRules(init?.body, rules.list, more)
+  let agent = false
+  const { body, used } = withRules(init?.body, rules.list, (questions, fresh) => {
+    agent = true
+    if (fresh) agentAsked(turnNote(questions))
+    return more(questions)
+  })
+  if (!agent) return send(input, init, body, used)
+  try {
+    const res = await send(input, init, body, used)
+    void res.clone().text().then(text => CALLS_TOOL.test(text) || agentDone(), agentDone)
+    return res
+  } catch (e) {
+    agentDone()
+    throw e
+  }
+}
+
+async function send(input: RequestInfo | URL, init: RequestInit | undefined, body: unknown, used: string[]): Promise<Response> {
   // Yêu cầu vẽ theo bảng đã đủ rõ thì app tự làm: đúng số, và không phải chờ mô hình.
   const own = localAnswer(init?.body, rules.list, AcApDocManager.instance.curDocument?.database)
   if (own) return own

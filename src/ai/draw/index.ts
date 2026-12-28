@@ -1,6 +1,6 @@
 import type { AcDbDatabase } from '@mlightcad/data-model'
 
-import type { Rule } from '../rules.ts'
+import { plain, type Rule } from '../rules.ts'
 import { callOf, wanted } from './answer.ts'
 import { dimStyle } from './dimStyle.ts'
 import { drawPlate, type Plate } from './plate.ts'
@@ -9,6 +9,7 @@ import { build, change, readRevision, type Result } from './revise.ts'
 import { drawRound, type Round } from './round.ts'
 import type { Info, Sheet } from './sheet.ts'
 import { readTables, words } from './tables.ts'
+import { readTolerance, spokenTolerances, tolLabel, withTolerances } from './tolerance.ts'
 import { told } from './told.ts'
 
 interface Box {
@@ -131,6 +132,19 @@ const revised = (cad: Cad, done: Result) => {
   return { ok: true, reply }
 }
 
+/** Từ câu nhờ vẽ gần nhất trở đi: câu sau có khi chỉ bổ sung số còn thiếu. */
+const request = (asked: string[]) => {
+  const from = asked.map(q => /(?<![\p{L}\d])(ve|draw)(?![\p{L}\d])/u.test(plain(q))).lastIndexOf(true)
+  return asked.slice(from < 0 ? -1 : from).join('\n')
+}
+/** Ghi chú cho mốc lịch sử: câu vừa hỏi; câu quá ngắn ("d9", "SUJ2") thì kèm cả câu nhờ vẽ trước đó. */
+export function turnNote(asked: string[]) {
+  const last = asked.at(-1) ?? ''
+  const text = last.trim().split(/\s+/).length > 2 ? last : request(asked)
+  return text.replace(/\n/g, ', ').replace(/\s+/g, ' ').trim().slice(0, 200)
+}
+const lost = (tols: string[]) => tols.map(t => `Bạn có nêu dung sai ${t} nhưng app chưa rõ thuộc kích thước nào nên chưa ghi lên hình. Hãy nói rõ, ví dụ "dung sai lỗ ${t}".`)
+
 /** Các hàm vẽ mà script của Agents gọi được. `asked` là các câu người dùng đã hỏi. */
 export function createDrawer(tables: () => Rule[], openDb: () => AcDbDatabase | undefined = () => undefined, asked: () => string[] = () => []) {
   // Câu hỏi đã được nhắc dùng bảng, hoặc đã thử bảng. Lần sau thì cho vẽ tự do: có khi người dùng muốn hàng khác bảng.
@@ -144,9 +158,16 @@ export function createDrawer(tables: () => Rule[], openDb: () => AcDbDatabase | 
         throw new Error(`Người dùng nêu mã ${codeOf(table)}, mã này có bảng riêng. Hãy gọi: return scad.product(cad, '${codeOf(table)}', { ${[...new Set([table.table_key].flat().concat('L'))].map(k => `${k}: …`).join(', ')} }). Chỉ dùng scad.round khi người dùng muốn hàng khác bảng.`)
       }
       const warnings = unknown(tables(), asked()).map(c => `Chưa nạp bảng của mã ${c} nên hình này chỉ theo số bạn cho, không có dung sai, vát mép và ghi chú tiêu chuẩn. Nạp file .json của mã này ở AI → Agent Rules rồi vẽ lại.`)
-      return place(cad, drawRound(part ?? {}), part, openDb(), warnings)
+      const done = withTolerances(part ?? {}, request(asked()))
+      return place(cad, drawRound(done.part), done.part, openDb(), [...warnings, ...lost(done.missed)])
     },
-    plate: (cad: Cad, part: Plate) => place(cad, drawPlate(part ?? {}), part, openDb()),
+    plate(cad: Cad, part: Plate) {
+      const o = { ...part }
+      for (const k of ['tolW', 'tolH', 'tolT'] as const) if (o[k] !== undefined) o[k] = readTolerance(o[k], k)
+      const drawnTols = [o.tolW, o.tolH, o.tolT].flatMap(t => (t ? [tolLabel(t)] : []))
+      const missed = spokenTolerances(request(asked())).map(s => tolLabel(s.tol)).filter(t => !drawnTols.includes(t))
+      return place(cad, drawPlate(o), o, openDb(), missed.map(t => `Bạn có nêu dung sai ${t} nhưng hình chưa ghi. Tấm chỉ ghi được dung sai của rộng, cao, dày.`))
+    },
     product(cad: Cad, code: string, params: Record<string, unknown> & Pick<Info, 'at'>) {
       reminded = asked().join('\n')
       const all = readTables(tables())
@@ -193,9 +214,10 @@ return scad.round(cad, { D: 25, L: 80, chamfer: 1, bores: [{ D: 6 }] })
 
 scad.round(cad, o) - cylinders, tubes, headed or stepped pins and shafts, flanges. Left end first.
   D, L, or steps: [{ D, L, R? or blendR?, tolD?, tolL? }] from left to right; with L (overall) one step may omit its L. R = fillet at the shoulder with the previous step. blendR = punch point radius (Rf): it lies in the bigger body, the point stays straight over its full L.
-  chamfer (both outer ends), tolD, tolL as [upper, lower]
+  chamfer (both outer ends), tolD, tolL
   bores: [{ D or M, depth?, from?: 'left' | 'right', chamfer?, tol? }] on the axis; no depth = through
   cross: [{ D, x or fromRight }] cross holes; boltCircle: { n, D or M, pcd, startDeg? }
+  Every tolerance is an array [upper, lower]: +0.005/0 is [0.005, 0], ±0.1 is [0.1, -0.1]. Tube with a bore tolerance: { D: 30, L: 50, bores: [{ D: 12, tol: [0.018, 0] }] }
   Example, headed punch: { L: 60, steps: [{ D: 13, L: 5 }, { D: 10 }, { D: 6, L: 19, blendR: 10 }] }
 scad.plate(cad, o) - rectangular plates: W, H, T, R or C (corners), holes: [{ x, y, D or M, depth?, cbore?: { D, depth } }] from the lower left corner, tolW, tolH, tolT
 All also take name, material, drawingNo, notes: [], at: { x, y }. Without \`at\` the part goes beside what is already drawn.

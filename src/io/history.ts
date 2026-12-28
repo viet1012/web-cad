@@ -4,8 +4,9 @@ import type { StoredDigest } from './cad.worker'
 import { diffStored, pack } from './cadWorker'
 import { tx } from './db'
 import { type Diff, isSame } from './digest'
+import { outdated } from './keep'
 
-export type VersionKind = 'open' | 'save' | 'manual' | 'restore'
+export type VersionKind = 'open' | 'save' | 'manual' | 'restore' | 'agent'
 
 export interface Version {
   id: string
@@ -13,6 +14,8 @@ export interface Version {
   time: number
   kind: VersionKind
   note: string
+  /** Ghi chú do app tự đặt, nên bản này vẫn được tự xoá khi quá nhiều. */
+  auto?: boolean
   size: number
   /** Khác gì so với bản liền trước; bản đầu tiên thì không có. */
   diff?: Diff
@@ -22,9 +25,6 @@ interface Content {
   gz: ArrayBuffer
   digest: StoredDigest
 }
-
-/** Giữ tối đa chừng này bản không ghi chú cho mỗi bản vẽ. Bản có ghi chú không bao giờ tự xoá. */
-const KEEP = 40
 
 export const history = reactive({ open: false, drawing: '', versions: [] as Version[] })
 
@@ -78,16 +78,16 @@ export function addVersion(drawing: string, kind: VersionKind, note: string, dxf
     const before = last && (await contentOf(last.id))
     const { buffer: gz, digest, diff } = await pack(dxf, before?.digest)
     if (last && diff && isSame(diff) && kind !== 'restore') {
-      if (note) await setNote(last, note)
+      // Người dùng kịp bấm Lưu trước khi app tạo mốc: ghi câu hỏi vào bản đó, trừ khi họ đã tự ghi chú.
+      if (note && !(kind === 'agent' && last.note)) await setNote(last, note, kind === 'agent')
       return 'same' as const
     }
-    const version: Version = { id: newId(), drawing, time: Date.now(), kind, note, size: gz.byteLength, diff }
+    const version: Version = { id: newId(), drawing, time: Date.now(), kind, note, auto: kind === 'agent' || undefined, size: gz.byteLength, diff }
     await tx(['versions', 'contents'], 'readwrite', s => {
       s('contents').put({ id: version.id, gz, digest } satisfies Content)
       return s('versions').put(JSON.parse(JSON.stringify(version)))
     })
-    const extra = [version, ...all].filter(v => !v.note).slice(KEEP)
-    for (const old of extra) await deleteVersion(old, false)
+    for (const old of outdated([version, ...all])) await deleteVersion(old, false)
     void navigator.storage?.persist?.()
     await refresh(drawing)
     return 'added' as const
@@ -100,8 +100,8 @@ const refresh = async (drawing: string) => {
   if (history.drawing === drawing) await showHistory(drawing)
 }
 
-export async function setNote(version: Version, note: string) {
-  await tx('versions', 'readwrite', s => s('versions').put(JSON.parse(JSON.stringify({ ...version, note }))))
+export async function setNote(version: Version, note: string, auto = false) {
+  await tx('versions', 'readwrite', s => s('versions').put(JSON.parse(JSON.stringify({ ...version, note, auto: auto || undefined }))))
   await refresh(version.drawing)
 }
 
@@ -137,7 +137,8 @@ export const KIND_LABEL: Record<VersionKind, string> = {
   open: 'Lúc mở file',
   save: 'Lưu ra file',
   manual: 'Mốc tự tạo',
-  restore: 'Khôi phục'
+  restore: 'Khôi phục',
+  agent: 'Agent vẽ, sửa'
 }
 
 export function when(time: number) {
