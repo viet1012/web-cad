@@ -18,6 +18,7 @@ import HistoryPanel from './ui/HistoryPanel.vue'
 import KeysDialog from './ui/KeysDialog.vue'
 import RevisionPanel from './ui/RevisionPanel.vue'
 import PlotDialog from './ui/PlotDialog.vue'
+import QuickProps from './ui/QuickProps.vue'
 import SaveDialog from './ui/SaveDialog.vue'
 import ScanDialog from './ui/ScanDialog.vue'
 import SnapMenu from './ui/SnapMenu.vue'
@@ -30,6 +31,7 @@ import { onScanned } from './ui/scan'
 import { installUnderlay } from './ui/underlay'
 import { installRevision, revision } from './ui/revision'
 import { graphicsHooks } from './ui/graphicsNotices'
+import { installQuickProps, quick as quickProps } from './ui/quickProps'
 import { installCoordinateKeys } from './ui/coordinateKeys'
 import { installShortcuts } from './ui/shortcuts'
 
@@ -75,6 +77,8 @@ async function created() {
   const { installFunctionKeys } = await import('./commands/drafting')
   const { installCtrlPan, installPanEscape } = await import('./commands/pan')
   const { installGrips } = await import('./commands/grips')
+  const { installHatchPick } = await import('./commands/pline')
+  const { installBlockNames, installNumberVars } = await import('./commands/organize')
   const { installDoubleClick } = await import('./commands/doubleClick')
   const { installExports } = await import('./commands/exports')
   const { installSolidShading } = await import('./commands/solidMesh')
@@ -88,6 +92,9 @@ async function created() {
   installPanEscape(drawing)
   installCtrlPan()
   installGrips()
+  installHatchPick()
+  installBlockNames()
+  installNumberVars()
   installDoubleClick(drawing)
   installOverlay()
   installExports()
@@ -97,6 +104,7 @@ async function created() {
   installRevision()
   installCheck()
   installUnderlay()
+  installQuickProps()
   const guard = () => app.curView && guardGraphics(app.curView as AcTrView2d, graphicsHooks)
   guard()
   const { keepTabOrder } = await import('./ui/ribbonTabs')
@@ -187,6 +195,7 @@ window.addEventListener(
     <KeysDialog />
     <template v-if="state.ready">
       <DraftBar />
+      <QuickProps v-if="quickProps.summary && !state.compare" />
       <SnapMenu v-if="state.snapMenu" />
     </template>
   </template>

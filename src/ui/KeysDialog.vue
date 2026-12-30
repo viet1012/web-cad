@@ -15,6 +15,10 @@ const WORDS = [...FROM_POINTS, { word: '.X .Y .Z', name: 'Point Filters', note: 
           <dt>{{ k.key }}</dt>
           <dd>{{ k.name }}</dd>
         </template>
+        <dt>Ctrl+1</dt>
+        <dd>Bảng Properties</dd>
+        <dt>Ctrl+Shift+P</dt>
+        <dd>Bảng thuộc tính nhỏ khi bấm chọn</dd>
       </dl>
       <dl>
         <template v-for="s in WORDS" :key="s.word">
@@ -35,7 +39,7 @@ const WORDS = [...FROM_POINTS, { word: '.X .Y .Z', name: 'Point Filters', note: 
 }
 dl {
   display: grid;
-  grid-template-columns: 52px 1fr;
+  grid-template-columns: max-content 1fr;
   gap: 8px;
   align-content: start;
   margin: 0;

@@ -34,7 +34,15 @@ const large = (...commands: string[]): Button[] => commands.map(command => ({ co
 const small = (after: string, iconOnly: boolean, ...commands: string[]): Button[] => commands.map(command => ({ command, small: true, iconOnly, after }))
 
 export const PANELS: Panel[] = [
-  { id: 'home-draw', tab: 'home', into: true, buttons: small('cmd-hatch', true, 'donut', 'divide', 'measure') },
+  {
+    id: 'home-draw',
+    tab: 'home',
+    into: true,
+    buttons: [
+      ...small('cmd-hatch', true, 'donut', 'divide', 'measure', 'boundary'),
+      { command: 'wipeout', label: 'More', small: true, iconOnly: true, after: 'cmd-hatch', more: large('wipeout', 'solid', '3dpoly', 'blend') }
+    ]
+  },
   {
     id: 'home-modify',
     tab: 'home',
@@ -42,17 +50,25 @@ export const PANELS: Panel[] = [
     buttons: [
       { command: 'copy', label: 'Copy', small: true, after: 'cmd-scale' },
       ...small('cmd-scale', false, 'lengthen', 'align'),
-      ...small('cmd-explode', true, 'break', 'breakatpoint', 'overkill')
+      ...small('cmd-explode', true, 'break', 'breakatpoint', 'overkill', 'pedit'),
+      { command: 'draworder', label: 'More', small: true, iconOnly: true, after: 'cmd-explode', more: large('draworder', 'reverse', 'burst', 'ncopy', 'flatten') }
     ]
   },
-  { id: 'home-annotation', tab: 'home', into: true, buttons: small('cmd-mleader', false, 'text', 'table') },
+  {
+    id: 'home-layer',
+    tab: 'home',
+    into: true,
+    buttons: [{ command: 'laymcur', label: 'Layer Tools', small: true, after: 'cmd-layer', more: large('laymcur', 'laymch', 'copytolayer', 'laymrg', 'setbylayer') }]
+  },
+  { id: 'home-utilities', tab: 'home', into: true, buttons: small('cmd-qselect', false, 'list', 'selectsimilar', 'isolateobjects') },
+  { id: 'home-annotation', tab: 'home', into: true, buttons: small('cmd-mleader', false, 'text', 'table', 'dim') },
   { id: 'home-properties', tab: 'home', into: true, buttons: [{ command: 'matchprop', after: 'cmd-properties' }] },
 
   {
     id: 'scad-text',
     tab: 'scad-annotate',
     title: 'Text',
-    buttons: [{ command: 'mtext', label: 'Multiline Text' }, { command: 'text' }, { command: 'style', label: 'Text Style' }]
+    buttons: [{ command: 'mtext', label: 'Multiline Text' }, { command: 'text' }, { command: 'style', label: 'Text Style' }, { command: 'textedit' }, { command: 'tcase', label: 'Text Tools', more: large('tcase', 'scaletext', 'justifytext', 'textalign', 'tcount') }]
   },
   {
     id: 'scad-dimensions',
@@ -71,7 +87,9 @@ export const PANELS: Panel[] = [
           { command: 'dimcontinue', label: 'Continue' },
           { command: 'dimbaseline', label: 'Baseline' },
           { command: 'dimarc', label: 'Arc Length' },
-          { command: 'dimordinate', label: 'Ordinate' }
+          { command: 'dimordinate', label: 'Ordinate' },
+          { command: 'qdim' },
+          { command: 'dimspace' }
         ]
       },
       { command: 'dimstyle', label: 'Dimension Style' }
@@ -87,6 +105,7 @@ export const PANELS: Panel[] = [
       { command: 'mleaderstyle', label: 'Multileader Style' }
     ]
   },
+  { id: 'scad-symbols', tab: 'scad-annotate', title: 'Centerlines & Tolerance', buttons: large('dimcenter', 'centerline', 'tolerance') },
   { id: 'scad-tables', tab: 'scad-annotate', title: 'Tables', buttons: large('table', 'tabledit') },
 
   { id: 'scad-modeling', tab: 'scad-3d', title: 'Modeling', buttons: large('box', 'cylinder', 'cone', 'sphere', 'torus', 'wedge', 'pyramid') },
@@ -98,7 +117,8 @@ export const PANELS: Panel[] = [
 
   { id: 'scad-views3d', tab: 'view', title: '3D Views', buttons: large('viewtop', 'viewfront', 'viewright', 'viewse', '3dview', 'shadetoggle') },
 
-  { id: 'scad-cleanup', tab: 'scad-manage', title: 'Cleanup', buttons: large('purge', 'overkill') },
+  { id: 'scad-cleanup', tab: 'scad-manage', title: 'Cleanup', buttons: large('purge', 'overkill', 'rename') },
+  { id: 'scad-data', tab: 'scad-manage', title: 'Data', buttons: large('list', 'id', 'cal', 'count', 'dataextraction') },
   { id: 'scad-versions', tab: 'scad-manage', title: 'Versions', buttons: large('history', 'saveversion', 'compare', 'revision') },
   { id: 'scad-scan', tab: 'scad-manage', title: 'Scan', buttons: large('checktext', 'scanimage', 'cleanscan') },
 
@@ -108,7 +128,7 @@ export const PANELS: Panel[] = [
     id: 'scad-export',
     tab: 'scad-output',
     title: 'Export',
-    buttons: [{ command: 'saveas', label: 'DWG / DXF' }, { command: 'pngout', label: 'PNG Image' }]
+    buttons: [{ command: 'saveas', label: 'DWG / DXF' }, { command: 'pngout', label: 'PNG Image' }, { command: 'wblock' }]
   },
 
   { id: 'scad-agent', tab: 'ai', title: 'Agents', buttons: large('agentrules') }

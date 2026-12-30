@@ -2,13 +2,19 @@ import { AcApDocManager, AcApUiRegistry, type AcApUiRibbonItem, type AcEdCommand
 
 import { history } from '../io/history'
 import { state } from '../state'
-import { SpacingCmd } from './drafting'
+import { CenterLineCmd, CenterMarkCmd, DimCmd, DimSpaceCmd, QdimCmd, ToleranceCmd } from './annotate'
+import { QuickPropsCmd, SpacingCmd } from './drafting'
 import { DivideCmd, DonutCmd, MeasureCmd, TextCmd } from './draw'
 import { SvgCmd } from './exports'
 import { FlatshotCmd } from './flatshot'
 import { GripMoveCmd } from './grips'
 import { icons } from './icons'
+import { CalcCmd, CountCmd, DataExtractionCmd, IdCmd, IsolateCmd, ListCmd, NcopyCmd, SelectAllCmd, SelectSimilarCmd } from './inquiry'
 import { AlignCmd, BreakCmd, LengthenCmd, MatchPropCmd, OverkillCmd } from './modify'
+import {
+  BurstCmd, CopyToLayerCmd, DrawOrderCmd, FlattenCmd, LayMchCmd, LayMcurCmd, LayMrgCmd, NumberVarCmd, RenameCmd, SetByLayerCmd, WblockCmd
+} from './organize'
+import { BlendCmd, BoundaryCmd, PeditCmd, Poly3dCmd, ReverseCmd, SolidCmd, WipeoutCmd } from './pline'
 import { LayoutCmd, MviewCmd, PlotCmd, PlotWindowCmd } from './plot'
 import { PurgeCmd } from './purge'
 import { type Button, type Panel, PANELS, TABS } from './ribbon'
@@ -17,6 +23,7 @@ import {
   PressPullCmd, PyramidCmd, RevolveCmd, Rotate3dCmd, Scale3dCmd, ShadeCmd, ShellCmd, SliceCmd, SphereCmd, SubtractCmd, SweepCmd, TorusCmd, UnionCmd, WedgeCmd
 } from './solids'
 import { TableCmd, TableEditCmd } from './table'
+import { JustifyTextCmd, ScaleTextCmd, TextAlignCmd, TextCaseCmd, TextCountCmd, TextEditCmd } from './textEdit'
 import { askString, WriteCommand } from './prompt'
 
 class SaveCmd extends WriteCommand {
@@ -151,9 +158,75 @@ export const COMMANDS: Spec[] = [
   { name: 'gripmove', aliases: [], label: '', tip: 'Move the grip you clicked', cmd: () => new GripMoveCmd() },
   { name: 'plotwindow', aliases: [], label: '', tip: 'Pick the area to plot', cmd: () => new PlotWindowCmd() },
   { name: 'snap', aliases: ['SN', 'GRID'], label: '', tip: 'Set the spacing of the grid (F7) and snap (F9)', cmd: () => new SpacingCmd() },
+  { name: 'qpmode', aliases: ['QP', 'QUICKPROPERTIES'], label: '', tip: 'Turn the small properties panel on or off', cmd: () => new QuickPropsCmd() },
   { name: 'qsave', aliases: ['SAVE'], label: '', tip: 'Save the drawing', cmd: () => new SaveCmd() },
-  { name: 'saveas', aliases: ['DWGOUT'], label: '', tip: 'Save the drawing as DWG or DXF', cmd: () => new SaveAsCmd() }
+  { name: 'saveas', aliases: ['DWGOUT', 'DXFOUT', 'EXPORT', 'EXP'], label: '', tip: 'Save the drawing as DWG or DXF', cmd: () => new SaveAsCmd() },
+
+  { name: 'pedit', aliases: ['PE'], label: 'Edit Polyline', tip: 'Close, join, fit, reverse a polyline, change its width or its vertices', cmd: () => new PeditCmd() },
+  { name: 'reverse', aliases: [], label: 'Reverse', tip: 'Reverse the direction of lines and polylines', cmd: () => new ReverseCmd() },
+  { name: 'boundary', aliases: ['BO', 'BPOLY'], label: 'Boundary', tip: 'Create a polyline around the closed area you click in', cmd: () => new BoundaryCmd() },
+  { name: '3dpoly', aliases: ['3P'], label: '3D Polyline', tip: 'Draw a polyline through points at any height', cmd: () => new Poly3dCmd() },
+  { name: 'solid', aliases: ['SO'], label: '2D Solid', tip: 'Draw a filled triangle or four-sided area', cmd: () => new SolidCmd() },
+  { name: 'wipeout', aliases: [], label: 'Wipeout', tip: 'Cover a rectangular area with the background color', cmd: () => new WipeoutCmd() },
+  { name: 'blend', aliases: [], label: 'Blend Curves', tip: 'Connect two open ends with a smooth curve', cmd: () => new BlendCmd() },
+  { name: 'draworder', aliases: ['DR'], label: 'Draw Order', tip: 'Bring objects to the front or send them to the back', cmd: () => new DrawOrderCmd() },
+  { name: 'flatten', aliases: [], label: 'Flatten', tip: 'Move 2D objects to elevation 0', cmd: () => new FlattenCmd() },
+  { name: 'burst', aliases: [], label: 'Burst Block', tip: 'Explode blocks and keep attribute values as text', cmd: () => new BurstCmd() },
+  { name: 'ncopy', aliases: [], label: 'Copy Nested', tip: 'Copy one object out of a block', cmd: () => new NcopyCmd() },
+  { name: 'wblock', aliases: ['W'], label: 'Write Block', tip: 'Write the selected objects to a new DWG or DXF file', cmd: () => new WblockCmd() },
+  { name: 'rename', aliases: ['REN'], label: 'Rename', tip: 'Rename a layer, block, text style or dimension style', cmd: () => new RenameCmd() },
+
+  { name: 'laymcur', aliases: [], label: 'Make Current', tip: "Make the layer of the picked object current", cmd: () => new LayMcurCmd() },
+  { name: 'laymch', aliases: [], label: 'Match Layer', tip: 'Move objects to the layer of another object', cmd: () => new LayMchCmd() },
+  { name: 'copytolayer', aliases: [], label: 'Copy to Layer', tip: 'Copy objects to another layer', cmd: () => new CopyToLayerCmd() },
+  { name: 'laymrg', aliases: [], label: 'Merge Layers', tip: 'Move everything on the picked layers to one layer, then delete them', cmd: () => new LayMrgCmd() },
+  { name: 'setbylayer', aliases: [], label: 'Set to ByLayer', tip: 'Set color, linetype and lineweight to ByLayer', cmd: () => new SetByLayerCmd() },
+
+  { name: 'textedit', aliases: ['ED', 'DDEDIT', 'TEDIT', 'DIMEDIT', 'DED'], label: 'Edit Text', tip: 'Edit text, dimension text or block attributes', cmd: () => new TextEditCmd() },
+  { name: 'tcase', aliases: ['TEXTCASE'], label: 'Change Case', tip: 'Change text to upper, lower, title or sentence case', cmd: () => new TextCaseCmd() },
+  { name: 'scaletext', aliases: [], label: 'Scale Text', tip: 'Resize text objects without moving them', cmd: () => new ScaleTextCmd() },
+  { name: 'justifytext', aliases: ['TJUST'], label: 'Justify Text', tip: 'Change the justification point without moving the text', cmd: () => new JustifyTextCmd() },
+  { name: 'textalign', aliases: ['TA'], label: 'Align Text', tip: 'Line up text objects with another text', cmd: () => new TextAlignCmd() },
+  { name: 'tcount', aliases: [], label: 'Number Text', tip: 'Add running numbers to text objects', cmd: () => new TextCountCmd() },
+
+  { name: 'dim', aliases: [], label: 'Dimension', tip: 'Dimension the picked line, arc or circle, or two points', cmd: () => new DimCmd() },
+  { name: 'qdim', aliases: [], label: 'Quick Dimension', tip: 'Create a row of dimensions from the selected geometry', cmd: () => new QdimCmd() },
+  { name: 'dimspace', aliases: [], label: 'Adjust Space', tip: 'Space parallel dimensions evenly', cmd: () => new DimSpaceCmd() },
+  { name: 'dimcenter', aliases: ['DCE', 'CENTERMARK', 'CM'], label: 'Center Mark', tip: 'Draw center lines through circles and arcs', cmd: () => new CenterMarkCmd() },
+  { name: 'centerline', aliases: ['CL'], label: 'Centerline', tip: 'Draw the center line between two lines', cmd: () => new CenterLineCmd() },
+  { name: 'tolerance', aliases: ['TOL'], label: 'Tolerance', tip: 'Create a geometric tolerance frame', cmd: () => new ToleranceCmd() },
+
+  { name: 'list', aliases: ['LI', 'LS'], label: 'List', tip: 'Show coordinates, length, area and other data of objects', cmd: () => new ListCmd() },
+  { name: 'id', aliases: [], label: 'ID Point', tip: 'Show the coordinates of a point', cmd: () => new IdCmd() },
+  { name: 'cal', aliases: ['QUICKCALC', 'QC'], label: 'Calculator', tip: 'Calculate an expression on the command line', cmd: () => new CalcCmd() },
+  { name: 'count', aliases: ['BCOUNT'], label: 'Count Blocks', tip: 'Count blocks by name', cmd: () => new CountCmd() },
+  { name: 'dataextraction', aliases: ['DX', 'EATTEXT', 'ATTEXT'], label: 'Data Extraction', tip: 'Export blocks and attributes to a CSV table for Excel', cmd: () => new DataExtractionCmd() },
+  { name: 'selectall', aliases: ['AI_SELALL'], label: '', tip: 'Select everything (Ctrl+A)', cmd: () => new SelectAllCmd() },
+  { name: 'selectsimilar', aliases: [], label: 'Select Similar', tip: 'Select objects of the same type on the same layer', cmd: () => new SelectSimilarCmd() },
+  { name: 'isolateobjects', aliases: ['ISOLATE'], label: 'Isolate', tip: 'Hide everything except the selected objects', cmd: () => new IsolateCmd() },
+  { name: 'ltscale', aliases: ['LTS'], label: '', tip: 'Set the linetype scale of the whole drawing', cmd: () => new NumberVarCmd('ltscale', 'Enter new linetype scale factor') },
+  { name: 'pdmode', aliases: [], label: '', tip: 'Set how points look (0, 2, 3, 34, 35…)', cmd: () => new NumberVarCmd('pdmode', 'Enter point style number') },
+  { name: 'pdsize', aliases: [], label: '', tip: 'Set the size of points', cmd: () => new NumberVarCmd('pdsize', 'Enter point size, 0 for 5% of the screen') }
 ]
+
+/** Tên gõ tắt của AutoCAD mà thư viện chưa có, cho các lệnh của thư viện. */
+export const EXTRA_ALIASES: Record<string, string[]> = {
+  dimstyle: ['D', 'DST'], dimlinear: ['DIMLIN'], dimordinate: ['DIMORD'], dimcontinue: ['DIMCONT'], dimbaseline: ['DIMBASE'], mleader: ['QLEADER'],
+  regen: ['REGENALL', 'REA', 'REDRAW', 'REDRAWALL', 'R', 'RA'], hatch: ['BH', 'BHATCH'], imageattach: ['IM', 'IMAGE'], measuredistance: ['MEASUREGEOM', 'MEA'], qnew: ['NEW'],
+  pttype: ['PTYPE', 'DDPTYPE'], celtype: ['LT', 'LINETYPE'], celweight: ['LW', 'LWEIGHT'], cecolor: ['COL', 'COLOR'], unisolateobjects: ['UNISOLATE', 'UNHIDE'], units: ['DDUNITS']
+}
+
+function addAliases(stack: AcEdCommandStack) {
+  const group = AcEdCommandStack.SYSTEMT_COMMAND_GROUP_NAME
+  for (const [name, more] of Object.entries(EXTRA_ALIASES)) {
+    const cmd = stack.lookupGlobalCmd(name)
+    const free = more.filter(a => !stack.lookupGlobalCmd(a))
+    if (!cmd || !free.length) continue
+    // Không thêm tên tắt vào lệnh có sẵn được, nên đăng ký lại lệnh đó.
+    const old = stack.getCommandAliases(cmd, group)
+    if (stack.removeCmd(group, name)) stack.addCommand(group, name, name, cmd, [...old, ...free])
+  }
+}
 
 function toItem(panel: Panel, b: Button, inside = ''): AcApUiRibbonItem {
   const id = `${panel.id}${inside}-${b.command}`
@@ -175,6 +248,7 @@ export function registerCommands() {
   for (const c of COMMANDS) {
     stack.addCommand(AcEdCommandStack.SYSTEMT_COMMAND_GROUP_NAME, c.name, c.name, c.cmd(), c.aliases)
   }
+  addAliases(stack)
   const locales = ['en', 'zh', 'ja', 'ko', 'tr', 'cs', 'ar'] as const
   const messages = {
     scad: { save: 'DWG / DXF…', tab: { ...TABS }, panel: Object.fromEntries(PANELS.flatMap(p => (p.title ? [[p.id, p.title]] : []))) },

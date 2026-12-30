@@ -6,8 +6,8 @@ import { redraw } from './overlay'
 import { forgetTracking, refreshPointer } from './pointInput'
 import { askDistance, WriteCommand } from './prompt'
 
-type Switch = 'osnap' | 'grid' | 'snap' | 'otrack'
-const NAMES: Record<Switch, string> = { osnap: 'Osnap', grid: 'Grid', snap: 'Snap', otrack: 'Object Snap Tracking' }
+type Switch = 'osnap' | 'grid' | 'snap' | 'otrack' | 'quickProps'
+const NAMES: Record<Switch, string> = { osnap: 'Osnap', grid: 'Grid', snap: 'Snap', otrack: 'Object Snap Tracking', quickProps: 'Quick Properties' }
 
 function keep(key: string, value: string) {
   try {
@@ -58,6 +58,13 @@ export function installFunctionKeys() {
     },
     true
   )
+}
+
+/** Bật, tắt bảng thuộc tính nhỏ. */
+export class QuickPropsCmd extends WriteCommand {
+  async execute() {
+    flip('quickProps')
+  }
 }
 
 /** Đặt khoảng cách mắt lưới. */

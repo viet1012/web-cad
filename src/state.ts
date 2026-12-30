@@ -38,6 +38,8 @@ export const state = reactive({
   otrack: remembered('cad.otrack') !== '0',
   grid: remembered('cad.grid') === '1',
   snap: remembered('cad.snap') === '1',
+  /** Bảng thuộc tính nhỏ hiện cạnh con trỏ khi bấm chọn (Ctrl+Shift+P). */
+  quickProps: remembered('cad.quickProps') !== '0',
   /** Khoảng cách mắt lưới, dùng chung cho lưới và Snap. */
   spacing: Number(remembered('cad.spacing')) || 10,
   /** Menu bắt điểm tạm thời (Shift + chuột phải). */

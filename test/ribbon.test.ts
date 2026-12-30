@@ -29,7 +29,7 @@ test('nút ngoài danh sách thả xuống đều có icon', () => {
 
 test('không lệnh nào của app mất chỗ sau khi bỏ tab Tools+', () => {
   const placed = new Set(buttons.map(b => b.command))
-  const typedOnly = ['gripmove', 'plotwindow', 'qsave', 'snap', 'csvg']
+  const typedOnly = ['gripmove', 'plotwindow', 'qsave', 'snap', 'csvg', 'selectall', 'qpmode', 'ltscale', 'pdmode', 'pdsize']
   assert.deepEqual([...ours].filter(c => !placed.has(c) && !typedOnly.includes(c)), [])
 })
 
@@ -64,6 +64,7 @@ test('phím tắt như AutoCAD, không cướp phím có thêm Shift hay Alt', (
   assert.equal(press('P', { ctrlKey: true }), 'plot')
   assert.equal(press('1', { ctrlKey: true }), 'properties')
   assert.equal(press('1'), undefined)
-  assert.equal(press('p', { ctrlKey: true, shiftKey: true }), undefined)
+  assert.equal(press('p', { ctrlKey: true, shiftKey: true }), 'qpmode')
+  assert.equal(press('o', { ctrlKey: true, shiftKey: true }), undefined)
   assert.equal(press('p', { ctrlKey: true, altKey: true }), undefined)
 })

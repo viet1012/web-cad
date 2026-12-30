@@ -27,6 +27,7 @@ vào file đã chọn, còn HTTP thường thì trình duyệt chỉ cho tải f
 | Sửa | `BREAK` (BR), `BREAKATPOINT`, `LENGTHEN` (LEN), `ALIGN` (AL), `MATCHPROP` (MA) |
 | In, layout | `PLOT` (khổ A4 đến A0, tỉ lệ, khoanh vùng), `LAYOUT` (LO), `MVIEW` (MV) |
 | Dọn dẹp | `OVERKILL` (OK), `PURGE` (PU) |
+| Lệnh AutoCAD quen dùng khác | xem mục Lệnh quen thuộc bên dưới |
 | Lịch sử (tab Manage) | `HISTORY` (HI) xem các phiên bản, `SAVEVERSION` (SV) tạo mốc có ghi chú, `COMPARE` so với file DWG/DXF khác |
 | Khối 3D (tab 3D Tools) | xem mục Khối 3D bên dưới |
 | Nhập liệu | Phím `F1` đến `F12`, truy bắt điểm, bắt điểm tạm thời: xem mục Bắt điểm bên dưới. Gõ `100,50` và `100<45` ngay tại con trỏ; gõ `All` khi các lệnh trên yêu cầu chọn đối tượng |
@@ -38,7 +39,7 @@ Bố trí theo kiểu Ribbon của AutoCAD: dãy biểu tượng trên cùng, r�
 Dãy biểu tượng ở góc trên bên trái, theo thứ tự như AutoCAD: Mới, Mở, Lưu, Lưu thành, In, Hoàn tác, Làm lại. Rê chuột vào để xem tên.
 Chấm cam trên nút Lưu và dấu `*` sau tên bản vẽ nghĩa là còn thay đổi chưa lưu; khi đó bấm Mới hoặc Mở thì app hỏi có lưu không.
 
-Phím `Ctrl+O`, `Ctrl+S`, `Ctrl+Shift+S`, `Ctrl+P`: mở, lưu, lưu thành, in. `Ctrl+1` hoặc bấm đúp vào đường, vòng tròn…: bảng Properties. `Esc`: huỷ lệnh, thoát chế độ bàn tay (Pan).
+Phím `Ctrl+O`, `Ctrl+S`, `Ctrl+Shift+S`, `Ctrl+P`: mở, lưu, lưu thành, in. Bấm một lần: bảng thuộc tính nhỏ. `Ctrl+1` hoặc bấm đúp vào đường, vòng tròn…: bảng Properties. `Ctrl+A`: chọn tất cả. `Esc`: huỷ lệnh, thoát chế độ bàn tay (Pan).
 `Ctrl+N` do trình duyệt giữ, nên tạo bản vẽ mới bằng nút Mới hoặc lệnh `QNEW`.
 
 Chuột như AutoCAD: lăn để zoom, giữ nút giữa (hoặc `Ctrl` + nút giữa) để kéo bản vẽ, `Shift` + nút giữa để xoay 3D.
@@ -49,6 +50,33 @@ dùng được trong lúc đó. Giữ chuột kéo rồi thả cũng được. M
 
 Zoom hay kéo lạc mất bản vẽ thì bấm nút **Xem toàn bộ** ở góc phải thanh trên cùng, hoặc gõ `ZOOM` rồi chọn `Extents`.
 Bản vẽ có nét lạc ở rất xa thì chọn `Smart`.
+
+## Lệnh quen thuộc
+
+| Nhóm | Lệnh |
+|---|---|
+| Polyline, vùng | `PEDIT` (PE), `REVERSE`, `BOUNDARY` (BO), `3DPOLY` (3P), `SOLID` (SO), `WIPEOUT`, `BLEND` |
+| Kích thước | `DIM`, `QDIM`, `DIMSPACE`, `DIMCENTER` (CM), `CENTERLINE` (CL), `TOLERANCE` (TOL) |
+| Chữ | `TEXTEDIT` (ED), `TCASE`, `SCALETEXT`, `JUSTIFYTEXT` (TJUST), `TEXTALIGN` (TA), `TCOUNT` đánh số |
+| Layer | `LAYMCUR`, `LAYMCH`, `COPYTOLAYER`, `LAYMRG`, `SETBYLAYER` |
+| Block | `WBLOCK` (W) ghi ra file, `BURST` phá block giữ chữ, `NCOPY`, `COUNT`, `DATAEXTRACTION` (DX) xuất bảng CSV |
+| Tra cứu | `LIST` (LI), `ID`, `CAL` (QC) |
+| Chọn, sắp xếp | `SELECTALL` (Ctrl+A), `SELECTSIMILAR`, `ISOLATEOBJECTS`, `DRAWORDER` (DR), `RENAME` (REN), `FLATTEN` |
+| Biến | `LTSCALE` (LTS), `PDMODE`, `PDSIZE` |
+
+- `HATCH` và `BOUNDARY` chỉ một điểm bên trong là nhận được vùng, kể cả khi các nét cắt chéo nhau chứ không nối đầu. Vùng còn hở thì không nhận.
+- `LAYMRG` xoá layer cũ sau khi hỏi lại. `RENAME` đổi được layer, block, kiểu chữ, kiểu kích thước.
+- `WIPEOUT` chỉ có dạng chữ nhật. `PEDIT` không có Spline và sửa từng đỉnh; muốn dời đỉnh thì kéo grip.
+- Ký hiệu của `TOLERANCE` dùng phông `gdt`, tải từ kho phông trên mạng. Máy không có mạng thì có thể không hiện đúng ký hiệu.
+
+## Thuộc tính nhanh
+
+Bấm một lần vào đối tượng thì hiện bảng nhỏ cạnh con trỏ: layer, màu, kiểu nét và số đo chính (dài, đường kính, diện tích, nội dung chữ…).
+
+- Ô có khung thì sửa được ngay: Enter để ghi, `Esc` để bỏ, Undo một lần là về như cũ. Chọn nhiều đối tượng thì sửa chung một lượt.
+- Bật, tắt bằng nút ở thanh trạng thái, `Ctrl+Shift+P` hoặc lệnh `QPMODE` (QP); app nhớ lựa chọn. Firefox giữ phím này cho cửa sổ riêng tư.
+- Nút `×` chỉ ẩn cho lần chọn đó. Kéo thanh tiêu đề thì những lần sau bảng hiện ở chỗ mới, tới khi tải lại trang.
+- Bảng tự ẩn khi đang chạy lệnh, hoặc khi đã mở bảng Properties, Soát chữ hay Bản sửa.
 
 ## Bắt điểm và các phím F
 
@@ -175,7 +203,7 @@ tính tỷ lệ theo số kích thước. Trình duyệt không chạy được 
   không di chuyển khối và lưu cùng nhóm đời (2000 đến 2010, hoặc 2013 trở lên); ngoài ra có thể không lưu được.
   `PRESSPULL` chỉ đổi bán kính của mặt trụ, nón, cầu tròn đủ vòng và kết thúc ở mặt phẳng, không áp dụng cho góc bo hay mặt cong tự do.
 - Chưa có: mặt và lưới tự do (surface, mesh), lịch sử tham số của khối.
-- Chưa có: ràng buộc tham số, AutoLISP, dynamic block, nhiều người cùng sửa.
+- Chưa có: ràng buộc tham số, AutoLISP, tạo dynamic block, `REGION`, `SPLINEDIT`, `DIMBREAK`, field, Sheet Set, nhiều người cùng sửa.
 - Tab AI chỉ hoạt động khi đã có mô hình, xem mục "Mô hình AI". Trước khi gửi tới máy chủ ngoài mạng nội bộ, app hỏi lại, và nhớ
   câu đồng ý tới khi đóng tab. Mô hình chạy trong máy hoặc mạng nội bộ thì không hỏi.
 
