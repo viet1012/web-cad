@@ -4,11 +4,14 @@ import { type Box, measure } from '../ai/draw/layout.ts'
 import { isRevised } from '../ai/draw/revise.ts'
 import { type Circle, fitCircle } from './circle.ts'
 import { at, invert, type Matrix, type Point } from './scanAlign.ts'
+import { doubtful } from './scanText.ts'
 
 /** Một nét của bản vẽ, đã chia thành các đoạn thẳng. `fill`: tô kín bên trong. */
 export interface Shape {
   points: Point[]
   fill: boolean
+  /** Ô của một dòng chữ máy đọc chắc. */
+  text?: boolean
 }
 
 /** Một chỗ trên giấy có nét mà bản vẽ không có gì. */
@@ -30,6 +33,8 @@ export interface Missing {
   /** 1 ở những điểm ảnh có nét mà bản vẽ thiếu, không kể dấu mộc. */
   lost: Uint8Array
   gaps: Gap[]
+  /** 1 ở chỗ bản vẽ đã có chữ đọc chắc. */
+  text: Uint8Array
   /** Phần nét trên giấy đã có trong bản vẽ, 0 tới 1. */
   kept: number
 }
@@ -67,7 +72,7 @@ function textArea(e: AcDbText | AcDbMText): Point[] {
 }
 
 function shapesOf(e: AcDbEntity): Shape[] {
-  if (e instanceof AcDbText || e instanceof AcDbMText) return [{ points: textArea(e), fill: true }]
+  if (e instanceof AcDbText || e instanceof AcDbMText) return [{ points: textArea(e), fill: true, text: !(e instanceof AcDbText && doubtful(e)) }]
   if (e instanceof AcDbHatch) return e.loops.map(l => ({ points: l.getPoints(32).map((p): Point => [p.x, p.y]), fill: true }))
   if (e instanceof AcDbCurve) return [{ points: curve(e), fill: false }]
   // Kích thước, block, bảng…: gồm nhiều nét và chữ, lấy cả vùng.
@@ -225,7 +230,9 @@ function stampIn(ink: Uint8Array, lost: Uint8Array, w: number, [x0, y0, x1, y1]:
 export function missing(sheet: Ink, list: Shape[], m: Matrix, paper: number): Missing {
   const { w, h } = sheet
   const ink = solid(sheet, 0.7 * paper)
-  const near = widen(plot(list, m, w, h), w, h, Math.max(2, NEAR * paper))
+  const reach = Math.max(2, NEAR * paper)
+  const near = widen(plot(list, m, w, h), w, h, reach)
+  const text = widen(plot(list.filter(s => s.text), m, w, h), w, h, reach)
   const lost = new Uint8Array(w * h)
 
   // Gom theo ô 0,8 mm rồi nối các ô kề nhau, để một dãy gạch đứt thành một chỗ.
@@ -295,5 +302,5 @@ export function missing(sheet: Ink, list: Shape[], m: Matrix, paper: number): Mi
   })
   const size = ({ box: b }: Gap) => Math.hypot(b.x1 - b.x0, b.y1 - b.y0)
   gaps.sort((a, b) => +a.stamp - +b.stamp || size(b) - size(a))
-  return { lost, gaps, kept: all ? 1 - gone / all : 1 }
+  return { lost, gaps, text, kept: all ? 1 - gone / all : 1 }
 }

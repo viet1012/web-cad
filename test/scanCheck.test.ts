@@ -94,6 +94,37 @@ test('liệt kê chữ cần soát theo thứ tự đọc, gộp dòng có dấu
   assert.equal(r.done, 0)
 })
 
+test('số ô ở viền tờ giấy không phải soát, số cách đều trong lòng tờ thì vẫn soát', async () => {
+  const db = await blank()
+  // Tờ nghiêng nhẹ; viền trên thiếu ô 4, viền dưới có ô máy đọc không chắc.
+  for (const n of [1, 2, 3, 5, 6]) add(db, 'TEXT_OCR', 35 * n, 195 - 0.2 * n, String(n))
+  for (const n of [1, 2, 3, 4]) add(db, n === 2 ? 'TEXT_CHECK' : 'TEXT_OCR', 35 * n, 5, String(n))
+  for (const n of [4, 5, 6]) add(db, 'TEXT_OCR', 35 * n, 100, String(n))
+  add(db, 'TEXT_OCR', 60, 120, '7')
+  const r = readScanned(db, { 2: '15' })
+  assert.deepEqual(r.doubts, [])
+  assert.deepEqual(r.numbers.map(d => d.text), ['7', '4', '5', '6'])
+})
+
+test('hàng lỗ tròn bị đọc thành dãy số 0 thì xếp vào chữ nghi ngờ', async () => {
+  const db = await blank()
+  add(db, 'TEXT_OCR', 10, 10, '000000')
+  add(db, 'TEXT_OCR', 10, 30, '100')
+  const r = readScanned(db)
+  assert.deepEqual([r.doubts.map(d => d.text), r.numbers.map(d => d.text)], [['000000'], ['100']])
+  settle(db, r.doubts[0])
+  assert.equal(readScanned(db).doubts.length, 0)
+})
+
+test('xoá cả loạt dãy số 0, hoàn tác một lần là về đủ', async () => {
+  const db = await blank()
+  for (const [i, s] of ['0000', '000', '100', '0000'].entries()) add(db, 'TEXT_OCR', 10, 20 * i, s)
+  removeReading(db, ...readScanned(db).doubts)
+  assert.deepEqual(layers(db), ['TEXT_OCR 100'])
+  db.transactionManager.undo()
+  assert.equal(readScanned(db).doubts.length, 3)
+})
+
 test('xác nhận, sửa, xoá: chữ rời danh sách, đổi layer, hoàn tác được, còn nguyên sau khi lưu', async () => {
   const db = await scanned()
   const find = (text: string) => {

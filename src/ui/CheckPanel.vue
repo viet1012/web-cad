@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
-import { withMeasured } from '../io/scanText'
-import { check, confirm, ignore, openTab, pick, remove, step } from './check'
+import { onlyZeros, withMeasured } from '../io/scanText'
+import { check, confirm, ignore, openTab, pick, remove, removeZeros, step } from './check'
 import { underlay } from './underlay'
 
 const list = computed(() => check[check.tab])
@@ -17,6 +17,9 @@ const suggestion = computed(() => {
   const better = r?.measured && withMeasured(r.text, r.measured)
   return better && better !== text.value ? better : ''
 })
+
+/** Đang ở một dãy số 0 thì cho xoá cả loạt. */
+const zeros = computed(() => (now.value && onlyZeros(now.value.text) ? list.value.filter(r => onlyZeros(r.text)).length : 0))
 
 /** Vùng rộng cỡ một dấu mộc. */
 const big = computed(() => {
@@ -54,9 +57,28 @@ const frame = computed(() => {
   const [x, y] = [(x0 + x1) / 2, -(y0 + y1) / 2]
   const upright = Math.abs(Math.sin((r.angle * Math.PI) / 180)) > 0.7
   const length = upright ? y1 - y0 : x1 - x0
-  const w = Math.max(1.2 * length + 4 * r.h, 14 * r.h) * (wide.value ? 4 : 1)
+  const w = Math.max(1.2 * length + 4 * r.h, 18 * r.h) * (wide.value ? 4 : 1)
   const h = (w * 170) / 312
-  return { box: `${x - w / 2} ${y - h / 2} ${w} ${h}`, turn: `rotate(${r.angle} ${x} ${y})`, pen: w / 312, pad: 0.35 * r.h }
+  // Đừng lật ngược cả ảnh: hình bị đọc nhầm thành chữ hay có hướng ngược.
+  const turn = Math.cos((r.angle * Math.PI) / 180) < -0.1 ? r.angle - 180 : r.angle
+  return { box: `${x - w / 2} ${y - h / 2} ${w} ${h}`, turn: `rotate(${turn} ${x} ${y})`, pen: w / 312, pad: 0.35 * r.h }
+})
+
+/** Cả tờ thu nhỏ, đánh dấu chỗ đang soát. */
+const map = computed(() => {
+  const { value: r } = now
+  if (!r) return
+  const { width: w, height: h } = check.size
+  const [a, b, c, d, e, f] = check.place
+  const xs = [0, a * w, c * h, a * w + c * h].map(v => v + e)
+  const ys = [0, b * w, d * h, b * w + d * h].map(v => v + f)
+  const [left, top] = [Math.min(...xs), Math.min(...ys)]
+  const [wide, tall] = [Math.max(...xs) - left, Math.max(...ys) - top]
+  // Ô nhỏ quá thì không thấy trên hình cỡ này.
+  const least = 0.07 * Math.max(wide, tall)
+  const { x0, y0, x1, y1 } = r.box
+  const [mw, mh] = [Math.max(least, x1 - x0), Math.max(least, y1 - y0)]
+  return { box: `${left} ${top} ${wide} ${tall}`, ratio: wide / tall, x: (x0 + x1 - mw) / 2, y: -(y0 + y1 + mh) / 2, w: mw, h: mh, pen: wide / 60 }
 })
 </script>
 
@@ -78,7 +100,7 @@ const frame = computed(() => {
     <template v-if="now && frame">
       <figure>
         <figcaption>
-          <span>{{ check.image ? 'Bản gốc' : 'Không có ảnh gốc' }}</span>
+          <span>{{ !check.image ? 'Không có ảnh gốc' : check.tab === 'gaps' ? 'Ảnh gốc: chỗ thiếu nằm trong ô cam' : 'Ảnh gốc: chữ cần xem nằm trong ô cam' }}</span>
           <button v-if="check.image" :aria-pressed="wide" @click="wide = !wide">Nhìn rộng</button>
         </figcaption>
         <svg v-if="check.image" :viewBox="frame.box" role="img" :aria-label="`Ảnh gốc tại chữ ${now.text}`">
@@ -91,8 +113,18 @@ const frame = computed(() => {
         <p v-if="check.image && !check.sure" class="hint">Chưa khớp được ảnh với bản vẽ nên khung có thể lệch chỗ. Bấm "Nhìn rộng" nếu không thấy chữ.</p>
       </figure>
 
+      <div class="ask">
+        <svg v-if="check.image && map" :viewBox="map.box" :style="{ aspectRatio: map.ratio }" role="img" aria-label="Vị trí trên cả tờ">
+          <image :href="check.image" :width="check.size.width" :height="check.size.height" :transform="`matrix(${check.place.join(' ')})`" />
+          <rect :x="map.x" :y="map.y" :width="map.w" :height="map.h" :stroke-width="map.pen" />
+        </svg>
+        <p v-if="check.tab === 'gaps'">Nét màu cam trên bản vẽ là nét có trên giấy mà bản vẽ chưa có. Vẽ bù bằng Line, Circle…, vẽ xong thì dòng này tự hết.</p>
+        <p v-else-if="now.measured">Máy đọc là <b>{{ now.text }}</b>, nhưng đo trên hình thì khoảng <b>{{ now.measured }}</b>. Trên giấy in số nào thì ghi đúng số đó; không phải số thì bấm Xoá chữ.</p>
+        <p v-else-if="now.doubt">Máy đọc là <b>{{ now.text }}</b> nhưng không chắc. Trên giấy in gì thì ghi đúng như vậy; là hình vẽ chứ không phải chữ thì bấm Xoá chữ.</p>
+        <p v-else>Máy cho là đúng. So với ảnh gốc, khớp thì bấm Enter.</p>
+      </div>
+
       <div v-if="check.tab === 'gaps'" class="lost">
-        <p class="hint">Nét màu cam trên bản vẽ là nét có trên giấy mà bản vẽ chưa có. Vẽ bù bằng Line, Circle…, vẽ xong thì dòng này tự hết.</p>
         <p v-if="check.wiped && big" class="hint warn">Vùng này là chữ hay hình của bản vẽ? Có thể bước xoá dấu mộc đã xoá nhầm. Mở lại file scan và bỏ chọn "Xoá dấu mộc".</p>
         <div class="acts">
           <button type="button" @click="step(1)">Chỗ kế</button>
@@ -100,7 +132,7 @@ const frame = computed(() => {
         </div>
       </div>
       <form v-else @submit.prevent="save">
-        <label>Máy đọc là
+        <label>Chữ ghi vào bản vẽ
           <input ref="input" v-model="text" autocomplete="off" spellcheck="false" @keydown.up.prevent="step(-1)" @keydown.down.prevent="step(1)" @keydown.esc="text = now.text" />
         </label>
         <div class="symbols">
@@ -111,6 +143,7 @@ const frame = computed(() => {
           <button class="primary" :disabled="!text.trim()">{{ changed ? 'Sửa và sang chữ kế' : 'Đúng, sang chữ kế' }}</button>
           <button type="button" title="Để sau (phím ↓)" @click="step(1)">Để sau</button>
           <button type="button" title="Nét bẩn, đường kẻ bị đọc nhầm thành chữ" @click="remove(now)">Xoá chữ</button>
+          <button v-if="zeros > 1" type="button" title="Hàng lỗ tròn hay bị đọc nhầm thành dãy số 0. Undo một lần là lấy lại đủ" @click="removeZeros">Xoá cả {{ zeros }} chữ toàn số 0</button>
         </div>
       </form>
     </template>
@@ -200,6 +233,21 @@ svg {
 rect {
   fill: none;
   stroke: #e8590c;
+}
+.ask {
+  display: flex;
+  gap: 10px;
+  padding: 10px 14px 0;
+}
+.ask svg {
+  flex: none;
+  width: 104px;
+  align-self: flex-start;
+}
+.ask p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
 }
 form,
 .lost {

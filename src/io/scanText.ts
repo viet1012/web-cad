@@ -42,6 +42,12 @@ const plainWave = (text: string) => text.replace(/～/g, '~')
 
 const checked = (e: AcDbEntity) => !!e.getXData(APP)
 
+/** Dãy toàn số 0 là hàng lỗ tròn bị đọc nhầm thành chữ. */
+export const onlyZeros = (text: string) => /^[0O]{3,}$/.test(text.trim())
+
+/** Chữ có thể sai, kể cả dãy số 0 mà máy cho là chắc. */
+export const doubtful = (e: AcDbText) => !checked(e) && (e.layer === DOUBT || (e.layer === READ && onlyZeros(e.textString)))
+
 /** Số ghi trong cảnh báo của pdf2cad, dạng "160 (theo hình ≈ 180)". */
 export function measuredIn(warning = ''): Record<string, string> {
   const list = warning.split('cần soát): ')[1] ?? ''
@@ -70,7 +76,7 @@ export function readScanned(db: AcDbDatabase, measured: Record<string, string> =
     if (!items.length) continue
     const [first] = parts
     const raw = plainWave(parts.map(e => e.textString).join(''))
-    const doubt = parts.some(e => e.layer === DOUBT)
+    const doubt = parts.some(doubtful)
     const text = items.map(i => i.text).join('')
     if (!doubt && !/\d/.test(text)) continue
     ;(doubt ? out.doubts : out.numbers).push({
@@ -84,7 +90,34 @@ export function readScanned(db: AcDbDatabase, measured: Record<string, string> =
       measured: doubt ? measured[raw] : undefined
     })
   }
-  for (const list of [out.doubts, out.numbers]) sortRows(list)
+  const border = borderLabels([...out.doubts, ...out.numbers])
+  for (const kind of ['doubts', 'numbers'] as const) sortRows((out[kind] = out[kind].filter(r => !border.has(r))))
+  return out
+}
+
+const middle = ({ box: b }: Reading) => [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2]
+
+/**
+ * Số ô 1 2 3… in ở viền tờ giấy: cách đều nhau, nằm ngoài mọi số khác. Không phải kích thước nên khỏi soát,
+ * nhưng pdf2cad có thể đem chúng ra so với hình rồi báo lệch.
+ */
+function borderLabels(list: Reading[]) {
+  const out = new Set<Reading>()
+  const digits = list.filter(r => /^[1-9]$/.test(r.text) && Math.abs(r.angle) < 5)
+  for (const a of digits)
+    for (const b of digits) {
+      const [[ax, ay], [bx, by]] = [middle(a), middle(b)]
+      const pitch = (bx - ax) / (+b.text - +a.text)
+      if (+b.text <= +a.text || pitch < 10 * a.h || Math.abs(by - ay) > 2 * a.h) continue
+      const level = (x: number) => ay + ((by - ay) * (x - ax)) / (bx - ax)
+      const row = digits.filter(r => {
+        const [x, y] = middle(r)
+        return Math.abs(x - ax - pitch * (+r.text - +a.text)) < 0.1 * pitch && Math.abs(y - level(x)) < a.h
+      })
+      if (new Set(row.map(r => r.text)).size < 3) continue
+      const off = list.filter(r => !row.includes(r)).map(r => middle(r)[1] - level(middle(r)[0]))
+      if (off.every(d => d < 2 * a.h) || off.every(d => d > -2 * a.h)) row.forEach(r => out.add(r))
+    }
   return out
 }
 
@@ -144,8 +177,8 @@ function rewrite(parts: AcDbText[], text: string): AcDbText[] {
 }
 
 /** Nét bẩn bị máy đọc thành chữ. */
-export function removeReading(db: AcDbDatabase, r: Reading) {
-  db.runDatabaseEdit('Xoá chữ đọc nhầm', () => r.ids.forEach(id => db.openEntityForWrite(id)?.erase()))
+export function removeReading(db: AcDbDatabase, ...list: Reading[]) {
+  db.runDatabaseEdit('Xoá chữ đọc nhầm', () => list.flatMap(r => r.ids).forEach(id => db.openEntityForWrite(id)?.erase()))
 }
 
 /** Các đoạn thẳng dài của tờ gốc, dùng để khớp với ảnh. */

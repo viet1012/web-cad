@@ -6,7 +6,7 @@ import { at, chain, type Gray, ink, invert, type Matrix } from '../io/scanAlign'
 import { type Gap, type Ink, missing, shapes } from '../io/scanInk'
 import type { Scan } from '../io/scans'
 
-/** Ảnh tờ gốc đặt trùng chỗ dưới bản vẽ. Nét bản vẽ đã có thì mờ, nét bản vẽ thiếu thì màu cam. */
+/** Ảnh tờ gốc đặt trùng chỗ dưới bản vẽ. Nét bản vẽ đã có thì mờ, nét bản vẽ thiếu thì màu cam, chữ đã đọc chắc thì ẩn cho khỏi chồng hai lớp chữ. */
 export const underlay = reactive({
   /** Có ảnh gốc của bản vẽ đang mở. */
   ready: false,
@@ -78,7 +78,7 @@ export function update() {
   if (!sheet || !db) return
   const { image, matrix, paper, sure } = sheet
   const { dark } = image
-  const { lost, gaps, kept } = missing(image, shapes(db), matrix, paper)
+  const { lost, gaps, text, kept } = missing(image, shapes(db), matrix, paper)
   // Ảnh chưa khớp thì mọi nét đều lệch, đừng báo thiếu.
   Object.assign(underlay, sure ? { gaps, kept } : { gaps: [], kept: 1 })
   canvas ??= document.createElement('canvas')
@@ -86,7 +86,7 @@ export function update() {
   const g = canvas.getContext('2d')!
   const out = g.createImageData(image.w, image.h)
   for (let i = 0; i < dark.length; i++) {
-    if (!dark[i]) continue
+    if (!dark[i] || (sure && text[i] && !lost[i])) continue
     const [r, green, b, a] = sure && lost[i] ? LOST : FAINT
     out.data[4 * i] = r
     out.data[4 * i + 1] = green

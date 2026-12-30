@@ -76,6 +76,17 @@ test('cung của polyline tính theo đường cong, chữ tính theo ô chữ',
   assert.ok(gaps[0].box.x0 > 65 && Math.abs(gaps[0].box.x1 - 119) < 1.5, JSON.stringify(gaps[0].box))
 })
 
+test('chữ đọc chắc thì che ảnh gốc bên dưới, chữ nghi ngờ thì không', async () => {
+  const db = await blank()
+  for (const [x, layer] of [[60, 'TEXT_OCR'], [160, 'TEXT_CHECK']] as const) add(db, Object.assign(new AcDbText(), { textString: '20.5', height: 3, layer, position: { x, y: 100, z: 0 } }))
+  const { text } = missing(sheet, shapes(db), M, PAPER)
+  const over = (x: number, y: number) => {
+    const [u, v] = at(M, [x, y]).map(Math.round)
+    return text[v * W + u]
+  }
+  assert.deepEqual([over(62, 101), over(162, 101), over(62, 110)], [1, 0, 0])
+})
+
 test('dấu mộc tròn có chữ không bị báo thiếu, hạt nhiễu không gom thành vùng thiếu', async () => {
   const stamped = paper((pen, ring) => {
     pen([20, 20], [270, 20])

@@ -10,7 +10,7 @@ import type { Page } from '../io/pdf2cad'
 import { type Cleaned, refine } from '../io/refine'
 import { align, chain, invert, type Matrix } from '../io/scanAlign'
 import { keepScan, type Scan, scanOf } from '../io/scans'
-import { longLines, measuredIn, type Reading, readScanned, removeReading, settle } from '../io/scanText'
+import { longLines, measuredIn, onlyZeros, type Reading, readScanned, removeReading, settle } from '../io/scanText'
 import { revision } from './revision'
 import { grayOf, setSheet, underlay } from './underlay'
 
@@ -232,6 +232,19 @@ export function ignore(r: Reading) {
   else check.picked = ''
 }
 export const remove = (r: Reading) => act(r, db => removeReading(db, r))
+/** Xoá mọi dãy số 0 trong mục đang mở, Undo một lần là về đủ. */
+export function removeZeros() {
+  const list = check[check.tab]
+  const zeros = list.filter(r => onlyZeros(r.text))
+  if (!zeros.length) return
+  // Đang đứng ở đâu thì sang chữ kế từ đó.
+  const from = list.findIndex(r => r.key === check.picked)
+  const next = [...list.slice(from + 1), ...list].find(r => !zeros.includes(r))
+  act(zeros[0], db => removeReading(db, ...zeros))
+  const now = check[check.tab].find(r => r.key === next?.key)
+  if (now) pick(now)
+  ElMessage({ type: 'success', message: `Đã xoá ${zeros.length} chữ toàn số 0. Bấm Undo một lần nếu muốn lấy lại.`, duration: 6000 })
+}
 
 /** Bấm vào một chữ trên bản vẽ thì mở đúng dòng đó. */
 function onSelect(ids: string[]) {

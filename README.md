@@ -38,7 +38,7 @@ Bố trí theo kiểu Ribbon của AutoCAD: dãy biểu tượng trên cùng, r�
 Dãy biểu tượng ở góc trên bên trái, theo thứ tự như AutoCAD: Mới, Mở, Lưu, Lưu thành, In, Hoàn tác, Làm lại. Rê chuột vào để xem tên.
 Chấm cam trên nút Lưu và dấu `*` sau tên bản vẽ nghĩa là còn thay đổi chưa lưu; khi đó bấm Mới hoặc Mở thì app hỏi có lưu không.
 
-Phím `Ctrl+O`, `Ctrl+S`, `Ctrl+Shift+S`, `Ctrl+P`: mở, lưu, lưu thành, in. `Ctrl+1`: bảng Properties.
+Phím `Ctrl+O`, `Ctrl+S`, `Ctrl+Shift+S`, `Ctrl+P`: mở, lưu, lưu thành, in. `Ctrl+1` hoặc bấm đúp vào đường, vòng tròn…: bảng Properties. `Esc`: huỷ lệnh, thoát chế độ bàn tay (Pan).
 `Ctrl+N` do trình duyệt giữ, nên tạo bản vẽ mới bằng nút Mới hoặc lệnh `QNEW`.
 
 Zoom hay kéo lạc mất bản vẽ thì bấm nút **Xem toàn bộ** ở góc phải thanh trên cùng, hoặc gõ `ZOOM` rồi chọn `Extents`.
@@ -92,11 +92,13 @@ tính tỷ lệ theo số kích thước. Trình duyệt không chạy được 
 - Bản vừa chuyển tính là **chưa lưu**.
 - Chữ trên bản scan do máy đọc nên có thể sai. Mở xong là hiện bảng **Soát chữ máy đọc** (mở lại bằng `CHECKTEXT`, `CT`, hoặc Manage → Check scanned text):
   - Mỗi chữ có ảnh gốc cắt đúng chỗ. Enter là xác nhận hoặc lưu chữ vừa sửa rồi sang chữ kế, ↑ ↓ để chuyển, Undo để làm lại.
+  - Hàng lỗ tròn hay bị đọc nhầm thành `0000`. Chọn một dòng như vậy thì có nút xoá cả loạt, Undo một lần là lấy lại đủ.
   - Mục **Nghi ngờ** là chữ máy đọc không chắc hoặc có số lệch với hình (layer `TEXT_CHECK`). Mục **Các số còn lại** là số máy cho là đúng, vẫn nên xem qua.
   - Chữ đã soát chuyển sang layer `TEXT_OCR` và được đánh dấu trong bản vẽ, lưu DWG hay DXF rồi mở lại thì soát tiếp từ chỗ dừng. File đã chuyển từ trước mà còn chữ nghi ngờ thì lúc mở app sẽ nhắc.
   - Ảnh gốc chỉ giữ trong trình duyệt đã chuyển file, tối đa 15 bản gần nhất, tìm theo tên file. Máy khác mở bản vẽ thì vẫn soát được nhưng không có ảnh.
   - Mục **Nét sót** liệt kê chỗ trên giấy có nét mà bản vẽ thiếu, dấu mộc tròn thì bỏ qua. Vẽ bù xong thì dòng đó tự hết.
-- Ảnh gốc nằm mờ ngay dưới bản vẽ, nét còn thiếu có màu cam. Bật tắt bằng `SCANIMAGE` (`SI`).
+- Số ô 1, 2, 3… ở viền tờ giấy không phải kích thước nên không có trong danh sách soát.
+- Ảnh gốc nằm mờ ngay dưới bản vẽ, nét còn thiếu có màu cam. Chữ đọc chắc thì ẩn phần ảnh bên dưới cho khỏi chồng chữ. Bật tắt bằng `SCANIMAGE` (`SI`).
 - Mở bản vừa chuyển thì app tự dọn nét: đường tròn, cung, đường tâm, nét khuất bị vỡ thành từng đoạn được dựng lại thành một đối tượng, nét trùng thì bỏ.
   Undo một lần là về như cũ. Bản đã chuyển từ trước thì chạy `CLEANSCAN` (`CLS`).
 - File TIFF khổ A quét ở 150 đến 600 dpi mà ghi nhầm 72 hay 96 dpi thì app sửa lại trước khi gửi, để bản vẽ đúng khổ giấy.

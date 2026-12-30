@@ -42,7 +42,8 @@ registerDwgConverter()
 installReader({ remember: true })
 installCoordinateKeys()
 installZoomRepair()
-installShortcuts(() => state.ready && !state.compare && !state.dialog && !state.busy && !state.keysHelp, run)
+const drawing = () => state.ready && !state.compare && !state.dialog && !state.busy && !state.keysHelp
+installShortcuts(drawing, run)
 const pendingUrl = resolveDataUrl()
 
 async function start(source: NonNullable<typeof state.source>) {
@@ -72,6 +73,8 @@ async function created() {
   const { installPointInput } = await import('./commands/pointInput')
   const { installOverlay } = await import('./commands/overlay')
   const { installFunctionKeys } = await import('./commands/drafting')
+  const { installPanEscape } = await import('./commands/pan')
+  const { installDoubleClick } = await import('./commands/doubleClick')
   const { installExports } = await import('./commands/exports')
   const { installSolidShading } = await import('./commands/solidMesh')
   const { startAutosave, watchDocument } = await import('./io/autosave')
@@ -81,6 +84,8 @@ async function created() {
   installPointInput()
   installOrtho()
   installFunctionKeys()
+  installPanEscape(drawing)
+  installDoubleClick(drawing)
   installOverlay()
   installExports()
   guardLeaving()
