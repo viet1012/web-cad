@@ -43,7 +43,7 @@ export function roundOf({ a, b, bulge }: Piece): Round | undefined {
   const c = { x: (a.x + b.x) / 2 - (b.y - a.y) * k, y: (a.y + b.y) / 2 + (b.x - a.x) * k }
   return { c, r: gap(a, c), from: Math.atan2(a.y - c.y, a.x - c.x), sweep }
 }
-const lengthOf = (p: Piece) => {
+export const lengthOf = (p: Piece) => {
   const o = roundOf(p)
   return o ? Math.abs(o.sweep) * o.r : gap(p.a, p.b)
 }
@@ -55,7 +55,7 @@ export function along(p: Piece, t: number): Flat {
   return { x: o.c.x + o.r * Math.cos(angle), y: o.c.y + o.r * Math.sin(angle) }
 }
 /** Tỉ lệ dọc theo nét của một điểm nằm trên đường chứa nét; ngoài khoảng 0..1 là ngoài nét. */
-function where(p: Piece, q: Flat): number {
+export function where(p: Piece, q: Flat): number {
   const o = roundOf(p)
   if (!o) {
     const [dx, dy] = [p.b.x - p.a.x, p.b.y - p.a.y]
@@ -103,6 +103,16 @@ function crossings(p: Piece, q: Piece, tol: number): Flat[] {
   if (Math.abs(det) < 1e-12 * Math.hypot(dx, dy) * Math.hypot(ex, ey)) return []
   const t = ((q.a.x - p.a.x) * ey - (q.a.y - p.a.y) * ex) / det
   return [{ x: p.a.x + dx * t, y: p.a.y + dy * t }]
+}
+
+/** Các tỉ lệ dọc theo `p` mà nét `q` cắt qua. Hai nét nằm đè lên nhau thì không tính. */
+export function meets(p: Piece, q: Piece, tol: number): number[] {
+  const [m, n] = [tol / lengthOf(p), tol / lengthOf(q)]
+  if (!Number.isFinite(m) || !Number.isFinite(n)) return []
+  return crossings(p, q, tol).flatMap(s => {
+    const [t, u] = [where(p, s), where(q, s)]
+    return t < -m || t > 1 + m || u < -n || u > 1 + n ? [] : [Math.min(1, Math.max(0, t))]
+  })
 }
 
 /** Chia mọi nét tại chỗ gặp nhau. */

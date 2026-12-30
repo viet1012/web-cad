@@ -40,7 +40,8 @@ export const PANELS: Panel[] = [
     into: true,
     buttons: [
       ...small('cmd-hatch', true, 'donut', 'divide', 'measure', 'boundary'),
-      { command: 'wipeout', label: 'More', small: true, iconOnly: true, after: 'cmd-hatch', more: large('wipeout', 'solid', '3dpoly', 'blend') }
+      { command: 'wipeout', label: 'More', small: true, iconOnly: true, after: 'cmd-hatch', more: large('wipeout', 'solid', '3dpoly', 'blend') },
+      ...small('cmd-hatch', true, 'hatchedit')
     ]
   },
   {
@@ -89,7 +90,9 @@ export const PANELS: Panel[] = [
           { command: 'dimarc', label: 'Arc Length' },
           { command: 'dimordinate', label: 'Ordinate' },
           { command: 'qdim' },
-          { command: 'dimspace' }
+          { command: 'dimspace' },
+          { command: 'dimbreak' },
+          { command: 'dimtedit' }
         ]
       },
       { command: 'dimstyle', label: 'Dimension Style' }

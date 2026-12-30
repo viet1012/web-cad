@@ -14,6 +14,7 @@ import AgentRulesDialog from './ui/AgentRulesDialog.vue'
 import CheckPanel from './ui/CheckPanel.vue'
 import CompareFrame from './ui/CompareFrame.vue'
 import DraftBar from './ui/DraftBar.vue'
+import HatchDialog from './ui/HatchDialog.vue'
 import HistoryPanel from './ui/HistoryPanel.vue'
 import KeysDialog from './ui/KeysDialog.vue'
 import RevisionPanel from './ui/RevisionPanel.vue'
@@ -77,6 +78,7 @@ async function created() {
   const { installFunctionKeys } = await import('./commands/drafting')
   const { installCtrlPan, installPanEscape } = await import('./commands/pan')
   const { installGrips } = await import('./commands/grips')
+  const { installDimBlocks } = await import('./commands/dimBlock')
   const { installHatchPick } = await import('./commands/pline')
   const { installBlockNames, installNumberVars } = await import('./commands/organize')
   const { installDoubleClick } = await import('./commands/doubleClick')
@@ -93,6 +95,7 @@ async function created() {
   installCtrlPan()
   installGrips()
   installHatchPick()
+  installDimBlocks()
   installBlockNames()
   installNumberVars()
   installDoubleClick(drawing)
@@ -191,6 +194,7 @@ window.addEventListener(
     <SaveDialog />
     <PlotDialog />
     <TableDialog />
+    <HatchDialog />
     <AgentRulesDialog />
     <KeysDialog />
     <template v-if="state.ready">

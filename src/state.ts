@@ -1,6 +1,6 @@
 import { reactive } from 'vue'
 
-export type DialogName = 'save' | 'plot' | 'table' | 'rules' | 'scan' | null
+export type DialogName = 'save' | 'plot' | 'table' | 'rules' | 'scan' | 'hatch' | null
 
 export interface CompareSide {
   name: string

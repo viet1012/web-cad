@@ -93,7 +93,7 @@ export class GripMoveCmd extends WriteCommand {
   }
 }
 
-function stretch({ doc: { database: db }, view }: AcApContext, target: AcDbEntity, grip: number, by: ReturnType<AcEdGripPreviewJig['computeOffset']>) {
+export function stretch({ doc: { database: db }, view }: AcApContext, target: AcDbEntity, grip: number, by: ReturnType<AcEdGripPreviewJig['computeOffset']>) {
   const entity = db.openEntityForWrite(target)
   if (!entity) return
   entity.subMoveGripPointsAt([grip], by)

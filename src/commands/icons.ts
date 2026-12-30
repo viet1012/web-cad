@@ -74,6 +74,7 @@ export const icons: Record<string, string> = {
   agentrules: svg(`<path d="M13 21H5V3h10l4 4v4M15 3v4h4M8 9h4M8 13h5M8 17h3"/><path ${A} d="m14.500 17.500 2.200 2.200 4.300-4.700"/>`),
   saveas: svg(`<path d="M11 20H4V4h13l3 3v4M8 4v5h7V4"/><path ${A} d="m13 21 .6-2.600 5-5 2 2-5 5z"/>`),
   boundary: svg(`<path d="M3 8h18M3 17h18M7 3v18M17 3v18"/><path ${A} fill="#409eff" fill-opacity=".25" d="M7 8h10v9H7z"/>`),
+  hatchedit: svg(`<path d="M12 20H3V4h17v6M3 10l6-6M3 16 15 4M6 20l4-4"/><path ${A} d="m13 21 .6-2.6 5-5 2 2-5 5z"/>`),
   wipeout: svg(`<path d="M3 7h18M3 12h3M18 12h3M3 17h18"/><path ${A} fill="#409eff" fill-opacity=".25" d="M6 9h12v6H6z"/>`),
   pedit: svg(`<path d="M3 17 8 7l6 4 5-7"/><path d="M7 6h2v2H7zM13 10h2v2h-2z"/><path ${A} d="m13 21 .6-2.6 5-5 2 2-5 5z"/>`),
   draworder: svg(`<path d="M9 9H4v11h11v-5"/><path ${A} fill="#409eff" fill-opacity=".25" d="M9 4h11v11H9z"/>`),

@@ -92,7 +92,7 @@ const KINDS: Kind[] = [
     { key: 'scale', name: 'Tỉ lệ', get: e => [...new Set([e.scaleFactors.x, e.scaleFactors.y].map(show))].join(' × ') },
     { key: 'angle', name: 'Góc xoay', get: e => degrees(e.rotation) }
   ]),
-  kind(AcDbHatch, 'Mặt cắt (Hatch)', [{ key: 'pattern', name: 'Mẫu', get: e => e.patternName }, area()]),
+  kind(AcDbHatch, 'Mặt cắt (Hatch)', [{ key: 'pattern', name: 'Mẫu', get: e => e.patternName }, { key: 'scale', name: 'Tỉ lệ', get: e => (e.isSolidFill ? undefined : e.patternScale) }, area()]),
   kind(AcDbCurve, '', [length(), area()])
 ]
 const OTHERS: Record<string, string> = { SPLINE: 'Đường cong (Spline)', ELLIPSE: 'Elip', '3DSOLID': 'Khối 3D', POLYLINE: 'Polyline 3D', ACAD_TABLE: 'Bảng', MULTILEADER: 'Chú dẫn', LEADER: 'Chú dẫn', WIPEOUT: 'Vùng che', TOLERANCE: 'Dung sai hình học', SOLID: 'Mặt tô đặc', POINT: 'Điểm' }

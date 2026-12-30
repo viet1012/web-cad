@@ -3,7 +3,9 @@ import { AcApDocManager, AcApUiRegistry, type AcApUiRibbonItem, type AcEdCommand
 import { history } from '../io/history'
 import { state } from '../state'
 import { CenterLineCmd, CenterMarkCmd, DimCmd, DimSpaceCmd, QdimCmd, ToleranceCmd } from './annotate'
+import { DimBreakCmd, DimTeditCmd } from './dimEdit'
 import { QuickPropsCmd, SpacingCmd } from './drafting'
+import { HatchEditCmd } from './hatchDialog'
 import { DivideCmd, DonutCmd, MeasureCmd, TextCmd } from './draw'
 import { SvgCmd } from './exports'
 import { FlatshotCmd } from './flatshot'
@@ -191,6 +193,9 @@ export const COMMANDS: Spec[] = [
 
   { name: 'dim', aliases: [], label: 'Dimension', tip: 'Dimension the picked line, arc or circle, or two points', cmd: () => new DimCmd() },
   { name: 'qdim', aliases: [], label: 'Quick Dimension', tip: 'Create a row of dimensions from the selected geometry', cmd: () => new QdimCmd() },
+  { name: 'dimbreak', aliases: [], label: 'Dimension Break', tip: 'Break dimension lines where other objects cross them', cmd: () => new DimBreakCmd() },
+  { name: 'dimtedit', aliases: ['DIMTED'], label: 'Move Dimension Text', tip: 'Move, align or rotate the text of a dimension', cmd: () => new DimTeditCmd() },
+  { name: 'hatchedit', aliases: ['HE'], label: 'Edit Hatch', tip: 'Change the pattern, scale and angle of a hatch', cmd: () => new HatchEditCmd() },
   { name: 'dimspace', aliases: [], label: 'Adjust Space', tip: 'Space parallel dimensions evenly', cmd: () => new DimSpaceCmd() },
   { name: 'dimcenter', aliases: ['DCE', 'CENTERMARK', 'CM'], label: 'Center Mark', tip: 'Draw center lines through circles and arcs', cmd: () => new CenterMarkCmd() },
   { name: 'centerline', aliases: ['CL'], label: 'Centerline', tip: 'Draw the center line between two lines', cmd: () => new CenterLineCmd() },

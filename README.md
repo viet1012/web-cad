@@ -55,8 +55,8 @@ Bản vẽ có nét lạc ở rất xa thì chọn `Smart`.
 
 | Nhóm | Lệnh |
 |---|---|
-| Polyline, vùng | `PEDIT` (PE), `REVERSE`, `BOUNDARY` (BO), `3DPOLY` (3P), `SOLID` (SO), `WIPEOUT`, `BLEND` |
-| Kích thước | `DIM`, `QDIM`, `DIMSPACE`, `DIMCENTER` (CM), `CENTERLINE` (CL), `TOLERANCE` (TOL) |
+| Polyline, vùng | `PEDIT` (PE), `REVERSE`, `BOUNDARY` (BO), `3DPOLY` (3P), `SOLID` (SO), `WIPEOUT`, `BLEND`, `HATCHEDIT` (HE) sửa mặt cắt |
+| Kích thước | `DIM`, `QDIM`, `DIMSPACE`, `DIMBREAK` ngắt nét, `DIMTEDIT` (DIMTED) dời và xoay chữ, `DIMCENTER` (CM), `CENTERLINE` (CL), `TOLERANCE` (TOL) |
 | Chữ | `TEXTEDIT` (ED), `TCASE`, `SCALETEXT`, `JUSTIFYTEXT` (TJUST), `TEXTALIGN` (TA), `TCOUNT` đánh số |
 | Layer | `LAYMCUR`, `LAYMCH`, `COPYTOLAYER`, `LAYMRG`, `SETBYLAYER` |
 | Block | `WBLOCK` (W) ghi ra file, `BURST` phá block giữ chữ, `NCOPY`, `COUNT`, `DATAEXTRACTION` (DX) xuất bảng CSV |
@@ -65,6 +65,9 @@ Bản vẽ có nét lạc ở rất xa thì chọn `Smart`.
 | Biến | `LTSCALE` (LTS), `PDMODE`, `PDSIZE` |
 
 - `HATCH` và `BOUNDARY` chỉ một điểm bên trong là nhận được vùng, kể cả khi các nét cắt chéo nhau chứ không nối đầu. Vùng còn hở thì không nhận.
+- `HATCHEDIT` đổi mẫu, tỉ lệ và góc của một hay nhiều mặt cắt cùng lúc; bấm đúp vào mặt cắt cũng mở được. Muốn đổi đường bao thì kéo grip.
+- `DIMBREAK` nhớ vật cản: sửa kích thước thì chỗ ngắt tính lại theo. Chỉ dời riêng vật cản thì phải chạy lại lệnh. Chỗ ngắt lưu theo cách riêng của S-CAD: file mở bằng AutoCAD vẫn thấy nét ngắt, nhưng có thể mất khi sửa kích thước đó trong AutoCAD.
+- `DIMBREAK` và `DIMTEDIT` vẽ lại kích thước theo cách của S-CAD, nên kích thước lấy từ file AutoCAD có thể đổi dáng đôi chút.
 - `LAYMRG` xoá layer cũ sau khi hỏi lại. `RENAME` đổi được layer, block, kiểu chữ, kiểu kích thước.
 - `WIPEOUT` chỉ có dạng chữ nhật. `PEDIT` không có Spline và sửa từng đỉnh; muốn dời đỉnh thì kéo grip.
 - Ký hiệu của `TOLERANCE` dùng phông `gdt`, tải từ kho phông trên mạng. Máy không có mạng thì có thể không hiện đúng ký hiệu.
@@ -203,7 +206,7 @@ tính tỷ lệ theo số kích thước. Trình duyệt không chạy được 
   không di chuyển khối và lưu cùng nhóm đời (2000 đến 2010, hoặc 2013 trở lên); ngoài ra có thể không lưu được.
   `PRESSPULL` chỉ đổi bán kính của mặt trụ, nón, cầu tròn đủ vòng và kết thúc ở mặt phẳng, không áp dụng cho góc bo hay mặt cong tự do.
 - Chưa có: mặt và lưới tự do (surface, mesh), lịch sử tham số của khối.
-- Chưa có: ràng buộc tham số, AutoLISP, tạo dynamic block, `REGION`, `SPLINEDIT`, `DIMBREAK`, field, Sheet Set, nhiều người cùng sửa.
+- Chưa có: ràng buộc tham số, AutoLISP, tạo dynamic block, `REGION`, `SPLINEDIT`, field, Sheet Set, nhiều người cùng sửa.
 - Tab AI chỉ hoạt động khi đã có mô hình, xem mục "Mô hình AI". Trước khi gửi tới máy chủ ngoài mạng nội bộ, app hỏi lại, và nhớ
   câu đồng ý tới khi đóng tab. Mô hình chạy trong máy hoặc mạng nội bộ thì không hỏi.
 
