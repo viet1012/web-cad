@@ -13,8 +13,8 @@ import { planeHit } from '../solid/aim'
 import { add, dot, gap, mul, sub, unit, type Vec } from '../solid/vec'
 import { state } from '../state'
 import { guides, redraw } from './overlay'
-import { aim, currentView, landOn, lastPress, place, projector, rayAt, toPoint, toUcs, toVec, ucs } from './space'
-import { angleOf, directions, follow, middle, type Path, toGrid } from './tracking'
+import { aim, currentView, fromUcs, landOn, lastPress, place, projector, rayAt, toPoint, toUcs, toVec, ucs } from './space'
+import { angleOf, blend, directions, follow, middle, type Path, toGrid } from './tracking'
 
 type Flat = { x: number; y: number }
 type P = Flat & { z?: number }
@@ -57,10 +57,37 @@ interface Live {
   base?: Vec
   /** Đường gióng con trỏ đang dính vào. */
   path?: Path
-  /** Đang tìm điểm giữa của hai điểm (M2P). */
-  mid?: { first?: Vec; text: string }
-  /** Chấp nhận một điểm vừa bấm hoặc vừa gõ trong lúc tìm điểm giữa. */
-  feed(p: Vec): void
+  /** Các phép tính điểm đang làm dở; phép sau cùng xong thì trả kết quả cho phép trước nó. */
+  steps: Step[]
+  /** Lời nhắc của lệnh, để trả lại khi tính xong. */
+  text: string
+  /** Chấp nhận một điểm cho phép tính đang làm. `whole`: có cả cao độ (gõ vào, hoặc lấy riêng từng trục). */
+  feed(p: Vec, whole?: boolean): void
+}
+
+/** Tính một điểm từ hai điểm: M2P, FROM, point filters. */
+interface Step {
+  kind: 'mid' | 'from' | 'filter'
+  ask: [string, string]
+  first?: Vec
+  /** Những trục lấy từ điểm thứ hai. */
+  need?: string
+  solve(a: Vec, b: Vec): Vec
+}
+const filter = (axes: string): Step => {
+  const need = [...'XYZ'].filter(a => !axes.includes(a)).join('')
+  return { kind: 'filter', ask: [`.${axes} of:`, `(need ${need}):`], need, solve: (a, b) => fromUcs(ucs(), blend(axes, toUcs(ucs(), a), toUcs(ucs(), b))) }
+}
+function stepFor(name: string): Step | undefined {
+  if (name === 'M2P' || name === 'MTP') return { kind: 'mid', ask: ['First point of mid:', 'Second point of mid:'], solve: middle }
+  if (name === 'FROM' || name === 'FRO') return { kind: 'from', ask: ['Base point:', 'Offset (@x,y or distance):'], solve: (_, b) => b }
+  const axes = /^\.(X|Y|Z|XY|XZ|YZ)$/.exec(name)?.[1]
+  return axes ? filter(axes) : undefined
+}
+/** Điểm gốc của FROM, khi đang hỏi độ lệch. */
+const anchor = (l: Live) => {
+  const step = l.steps.at(-1)
+  return step?.kind === 'from' ? step.first : undefined
 }
 
 /** Con trỏ cách đường gióng chừng này pixel thì dính vào. */
@@ -102,14 +129,16 @@ const WORDS: Record<string, AcDbOsnapMode | 'none'> = {
 /** Lệnh đang chờ chỉ điểm. */
 export const pointing = () => !!live && !live.input.disposed
 
-/** Dùng một kiểu bắt điểm cho lần bấm kế tiếp, hoặc tìm điểm giữa hai điểm. Trả về false nếu không phải từ khoá bắt điểm. */
+/** Dùng một kiểu bắt điểm cho lần bấm kế tiếp, hoặc tính điểm bằng M2P, FROM, point filters. Trả về false nếu không phải từ khoá bắt điểm. */
 export function useSnap(word: string): boolean {
   if (!live || live.input.disposed) return false
   const name = word.trim().replace(/^'/, '').toUpperCase()
-  if (name === 'M2P' || name === 'MTP') {
+  const step = stepFor(name)
+  if (step) {
     aim.once = undefined
-    live.mid = { text: live.mid?.text ?? live.input.label.textContent ?? '' }
-    ask(live, 'First point of mid:')
+    if (!live.steps.length) live.text = live.input.label.textContent ?? ''
+    live.steps.push(step)
+    ask(live, step.ask[0])
   } else if (name in WORDS) {
     const mode = WORDS[name]
     if ((mode === AcDbOsnapMode.Perpendicular || mode === AcDbOsnapMode.Tangent) && !live.base) {
@@ -155,7 +184,10 @@ export function installPointInput() {
   // Rê hướng rồi gõ chiều dài ở dòng lệnh: đi theo hướng đã khoá hay đường gióng, không theo vị trí thật của con trỏ.
   input.resolvePointInputContext = function (options) {
     const found = resolvePointInputContext.call(this, options)
-    if (!lone || !live?.client || live.input.disposed) return found
+    if (!live || live.input.disposed) return found
+    const from = anchor(live)
+    if (from) found.referencePoint = toPoint(from)
+    if (!lone || !live.client) return found
     const cursorPoint = live.input.getPosition(live.client)
     return { referencePoint: live.path ? toPoint(live.path.origin) : found.referencePoint, cursorPoint }
   }
@@ -180,11 +212,16 @@ export function installPointInput() {
       const text = box.value.trim()
       if (!text || live.prompt.promptOptions.keywords?.findByName(text)) return
       if (!useSnap(text)) {
-        if (!live.mid) return
-        // Toạ độ gõ trong lúc tìm điểm giữa.
+        const step = live.steps.at(-1)
+        if (!step) return
+        // Còn thiếu đúng một trục thì gõ thẳng con số của trục đó.
+        const axis = step.first && step.need?.length === 1 ? 'XYZ'.indexOf(step.need) : -1
+        const size = Number(text)
+        // Toạ độ gõ trong lúc tính điểm.
         const manager = AcApDocManager.instance.editor.inputManager as unknown as typeof input
         const p = pointParser && (manager.parseCommandLineInput(text, new pointParser(live.prompt.promptOptions), 2, live.prompt.promptOptions) as P | null)
-        if (p) live.feed(toVec(p))
+        if (axis >= 0 && Number.isFinite(size)) live.feed(fromUcs(ucs(), [size, size, size]), true)
+        else if (p) live.feed(toVec(p), true)
         else say('<Invalid point>')
       }
       e.preventDefault()
@@ -197,13 +234,19 @@ export function installPointInput() {
 
   // Shift + chuột phải mở menu bắt điểm; không để thư viện hiểu là Enter.
   let opening = false
+  const opens = (target: EventTarget | null) => {
+    const view = currentView() as ReturnType<typeof currentView> | undefined
+    // Lệnh đang hỏi thứ khác thì chuột phải giữ nghĩa cũ; đang xoay 3D thì Shift và nút phải là kéo bản vẽ.
+    if (!view || (!pointing() && (AcApDocManager.instance.editor.isActive || view.mouseBindingMode === '3d'))) return false
+    return target instanceof Node && !!(view.canvas === target || view.canvas.parentElement?.contains(target))
+  }
   const menu = (e: MouseEvent) => {
-    if (e.button !== 2 || !(e.shiftKey || opening) || !pointing()) return
-    const { canvas } = currentView()
-    if (!(e.target instanceof Node) || !(canvas === e.target || canvas.parentElement?.contains(e.target))) return
+    if (e.button !== 2) return
+    // Chỉ quyết định lúc nhấn nút: chuột phải là Enter nên lệnh có thể kết thúc trước các sự kiện sau.
+    if (e.type === 'pointerdown') opening = e.shiftKey && opens(e.target)
+    if (!opening) return
     e.preventDefault()
     e.stopImmediatePropagation()
-    if (e.type === 'pointerdown') opening = true
     if (e.type !== 'contextmenu') return
     opening = false
     state.snapMenu = { x: e.clientX, y: e.clientY }
@@ -241,7 +284,7 @@ export function forgetTracking() {
   clearTimeout(over?.timer)
   over = undefined
   names.clear()
-  Object.assign(guides, { held: [], paths: [], point: undefined, label: '', mid: undefined })
+  Object.assign(guides, { held: [], paths: [], point: undefined, label: '', mid: undefined, link: undefined })
   redraw()
 }
 
@@ -266,38 +309,48 @@ function guide(w: CursorInput, prompt: Prompt) {
       say(`<No ${NAMES[aim.once]?.toLowerCase()} here>`)
       return false
     }
-    // Gõ hẳn một độ dài thì không cần điểm giữa nữa.
-    if (!mine.mid || (!at && typeof value === 'number')) {
+    // Gõ hẳn một độ dài thì không cần tính điểm nữa.
+    if (!mine.steps.length || (!at && typeof value === 'number')) {
       if (at) aim.once = undefined
       return onCommit?.call(w, value, at)
     }
-    mine.feed(at ? place(currentView(), at, lastPress() ?? currentView().curMousePos, mine.base) : toVec(value as P))
+    if (at) mine.feed(place(currentView(), at, lastPress() ?? currentView().curMousePos, anchor(mine) ?? mine.base))
+    else mine.feed(toVec(value as P), true)
     return false
   }
   const mine: Live = (live = {
     input: w,
     prompt,
     base: based ? toVec(options.basePoint!) : undefined,
-    feed(p) {
-      const { mid } = mine
-      if (!mid) return
+    steps: [],
+    text: '',
+    feed(p, whole) {
+      const step = mine.steps.at(-1)
+      if (!step) return
       aim.once = undefined
       for (const box of [w.inputs?.xInput, w.inputs?.yInput]) if (box) box.userTyped = false
-      if (!mid.first) {
-        mid.first = p
-        guides.mid = [p]
-        ask(mine, 'Second point of mid:')
+      if (!step.first) {
+        step.first = p
+        guides[step.kind === 'mid' ? 'mid' : 'link'] = [p]
+        ask(mine, step.ask[1])
         redraw()
         return
       }
-      const m = middle(mid.first, p)
-      mine.mid = guides.mid = undefined
-      w.label.textContent = mid.text
+      const m = step.solve(step.first, p)
+      mine.steps.pop()
+      guides.mid = guides.link = undefined
+      if (mine.steps.length) {
+        mine.feed(m, whole || step.kind === 'filter')
+        return
+      }
+      w.label.textContent = mine.text
       landOn(m, true)
       const at = { x: m[0], y: m[1] }
       const last = w.lastPoint
       w.lastPoint = at
-      if (onCommit?.call(w, w.getDynamicValue(at).value, at) === false && w.disposed) w.lastPoint = last
+      const { value } = w.getDynamicValue(at)
+      const flat = !(whole || step.kind === 'filter') || !value || typeof value !== 'object'
+      if (onCommit?.call(w, flat ? value : { ...value, z: m[2] }, at) === false && w.disposed) w.lastPoint = last
       redraw()
     }
   })
@@ -313,15 +366,17 @@ function guide(w: CursorInput, prompt: Prompt) {
     state.snapMenu = null
     forgetTracking()
   }
-  // Tìm điểm giữa: hình đang kéo chạy theo điểm giữa chứ không theo con trỏ.
+  // Hình đang kéo chạy theo điểm sẽ tính ra chứ không theo con trỏ.
   w.updateDynamicPreview = function (p) {
-    const first = mine.mid?.first
+    const step = mine.steps.at(-1)
+    const first = step?.first
     const last = this.lastDynamicPoint
     if (!first || (last && last.x === p.x && last.y === p.y)) return updateDynamicPreview.call(this, p)
     const cursor: Vec = [p.x, p.y, first[2]]
-    guides.mid = [first, cursor]
+    guides[step!.kind === 'mid' ? 'mid' : 'link'] = [first, cursor]
     redraw()
-    updateDynamicPreview.call(this, { x: (first[0] + p.x) / 2, y: (first[1] + p.y) / 2 })
+    const [x, y] = mine.steps.reduceRight<Vec>((to, s) => (s.first ? s.solve(s.first, to) : to), cursor)
+    updateDynamicPreview.call(this, { x, y })
   }
   w.getPosition = function (client) {
     mine.client = client
@@ -342,7 +397,8 @@ function guide(w: CursorInput, prompt: Prompt) {
     hover(found ?? undefined)
     if (shown) redraw()
     if (found) return p
-    const to = steer(client, p, from && aim.base, mine)
+    // Đang chỉ điểm để tính (M2P, point filters) thì không khoá theo điểm trước của lệnh.
+    const to = steer(client, p, mine.steps.length ? anchor(mine) : from && aim.base, mine)
     return to ? Object.assign(p, { x: to[0], y: to[1] }) : p
   }
 
@@ -354,12 +410,13 @@ function guide(w: CursorInput, prompt: Prompt) {
     const size = Number(raw.x)
     if (!mine.client || !inputs.xInput.userTyped || inputs.yInput!.userTyped || !raw.x || !Number.isFinite(size)) return validateFn(raw)
     const to = w.getPosition(mine.client)
-    const from = mine.path?.origin ?? (w.orthoReferencePoint && guided() ? mine.base : undefined)
+    const root = anchor(mine)
+    const from = mine.path?.origin ?? root ?? (w.orthoReferencePoint && guided() ? mine.base : undefined)
     if (!from) return validateFn(raw)
     const [dx, dy] = [to.x - from[0], to.y - from[1]]
     const far = Math.hypot(dx, dy)
     if (far < 1e-9) return validateFn(raw)
-    return { isValid: true, value: { x: from[0] + (dx / far) * size, y: from[1] + (dy / far) * size, z: (mine.base ?? from)[2] } }
+    return { isValid: true, value: { x: from[0] + (dx / far) * size, y: from[1] + (dy / far) * size, z: (root ?? mine.base ?? from)[2] } }
   }
 }
 

@@ -16,7 +16,9 @@ export const guides = {
   point: undefined as Vec | undefined,
   label: '',
   /** Điểm đầu và điểm cuối của phép tìm điểm giữa. */
-  mid: undefined as [Vec, Vec?] | undefined
+  mid: undefined as [Vec, Vec?] | undefined,
+  /** Điểm gốc của FROM, điểm đầu của point filters, và con trỏ. */
+  link: undefined as [Vec, Vec?] | undefined
 }
 
 let canvas: HTMLCanvasElement | undefined
@@ -34,8 +36,8 @@ export function redraw() {
 function paint() {
   const view = currentView() as AcTrView2d | undefined
   if (!view) return
-  const { held, paths, mid } = guides
-  const empty = !state.grid && !held.length && !paths.length && !mid
+  const { held, paths, mid, link } = guides
+  const empty = !state.grid && !held.length && !paths.length && !mid && !link
   if (empty && !canvas) return
   canvas ??= Object.assign(document.createElement('canvas'), { className: 'draft-overlay' })
   if (canvas.previousSibling !== view.canvas) view.canvas.after(canvas)
@@ -70,6 +72,15 @@ function paint() {
     const at = project(guides.point)
     if (paths.length > 1) saltire(g, at, 6)
     if (guides.label) label(g, guides.label, at, width)
+  }
+  if (link) {
+    const from = project(link[0])
+    saltire(g, from, 5)
+    if (link[1]) {
+      g.setLineDash([4, 4])
+      line(g, ...from, ...project(link[1]))
+      g.setLineDash([])
+    }
   }
   if (mid) {
     const from = project(mid[0])

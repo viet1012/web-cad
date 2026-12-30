@@ -41,6 +41,12 @@ Chấm cam trên nút Lưu và dấu `*` sau tên bản vẽ nghĩa là còn tha
 Phím `Ctrl+O`, `Ctrl+S`, `Ctrl+Shift+S`, `Ctrl+P`: mở, lưu, lưu thành, in. `Ctrl+1` hoặc bấm đúp vào đường, vòng tròn…: bảng Properties. `Esc`: huỷ lệnh, thoát chế độ bàn tay (Pan).
 `Ctrl+N` do trình duyệt giữ, nên tạo bản vẽ mới bằng nút Mới hoặc lệnh `QNEW`.
 
+Chuột như AutoCAD: lăn để zoom, giữ nút giữa (hoặc `Ctrl` + nút giữa) để kéo bản vẽ, `Shift` + nút giữa để xoay 3D.
+Lỡ xoay nghiêng bản vẽ 2D thì gõ `PLAN` để nhìn thẳng lại.
+
+Chọn đối tượng rồi bấm vào một chấm xanh (grip): đối tượng đi theo con trỏ, bấm lần nữa để đặt, `Esc` để bỏ. Bắt điểm, Ortho và gõ khoảng cách
+dùng được trong lúc đó. Giữ chuột kéo rồi thả cũng được. Muốn chấm to hay nhỏ hơn thì gõ `GRIPSIZE` (mặc định 5).
+
 Zoom hay kéo lạc mất bản vẽ thì bấm nút **Xem toàn bộ** ở góc phải thanh trên cùng, hoặc gõ `ZOOM` rồi chọn `Extents`.
 Bản vẽ có nét lạc ở rất xa thì chọn `Smart`.
 
@@ -63,8 +69,12 @@ Chưa có `F4`, `F5`, `F6` như AutoCAD; `F5` vẫn là tải lại trang.
   hoặc dọc (thêm các góc Polar nếu đang bật). Gõ một số là khoảng cách từ điểm đó. Dừng ở hai điểm thì bắt được chỗ hai đường gióng cắt nhau.
   Dừng lần nữa trên điểm đã có dấu `+` để bỏ.
 - **Điểm giữa của hai điểm**: gõ `M2P` (hoặc `MTP`) khi lệnh đang hỏi điểm, rồi chỉ hai điểm.
-- **Bắt điểm cho một lần bấm**: gõ `END`, `MID`, `INT`, `CEN`, `QUA`, `PER`, `TAN`, `NEA`, `INS`, `NOD`, `NON`, hoặc giữ Shift rồi bấm chuột phải để chọn.
+- **Điểm cách một điểm khác**: gõ `FROM`, chỉ điểm gốc, rồi gõ `@x,y` hoặc rê hướng và gõ khoảng cách.
+- **Lấy riêng từng toạ độ** (point filters): gõ `.X`, `.Y`, `.Z`, `.XY`, `.XZ` hoặc `.YZ`, chỉ điểm để lấy các trục đó, rồi chỉ điểm cho các trục còn lại.
+  Còn thiếu một trục thì gõ thẳng con số của trục đó.
+- **Bắt điểm cho một lần bấm**: gõ `END`, `MID`, `INT`, `CEN`, `QUA`, `PER`, `TAN`, `NEA`, `INS`, `NOD`, `NON`, hoặc chọn trong menu.
   `PER` và `TAN` cần có điểm trước đó.
+- **Shift + chuột phải** mở menu có đủ các mục trên. Chưa chạy lệnh nào thì menu vẫn mở nhưng các mục bị mờ.
 - Rê chuột theo hướng Ortho, Polar hay đường gióng rồi gõ một số là chiều dài.
 
 ## Tự ghi vào file

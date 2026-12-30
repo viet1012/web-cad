@@ -2,7 +2,9 @@
 import { ElDialog } from 'element-plus'
 import { KEYS } from '../commands/drafting'
 import { state } from '../state'
-import { SNAPS } from './snaps'
+import { FROM_POINTS, SNAPS } from './snaps'
+
+const WORDS = [...FROM_POINTS, { word: '.X .Y .Z', name: 'Point Filters', note: 'Lấy riêng từng toạ độ' }, ...SNAPS]
 </script>
 
 <template>
@@ -15,9 +17,9 @@ import { SNAPS } from './snaps'
         </template>
       </dl>
       <dl>
-        <template v-for="s in SNAPS" :key="s.word">
+        <template v-for="s in WORDS" :key="s.word">
           <dt>{{ s.word }}</dt>
-          <dd>{{ s.name }}</dd>
+          <dd>{{ s.name }}: {{ s.note }}</dd>
         </template>
       </dl>
     </div>
@@ -33,7 +35,7 @@ import { SNAPS } from './snaps'
 }
 dl {
   display: grid;
-  grid-template-columns: 44px 1fr;
+  grid-template-columns: 52px 1fr;
   gap: 8px;
   align-content: start;
   margin: 0;

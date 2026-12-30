@@ -55,6 +55,8 @@ export const toUcs = (m: Motion, p: Vec): Vec => {
   return [dot(d, m.x), dot(d, m.y), dot(d, m.z)]
 }
 
+export const fromUcs = (m: Motion, u: Vec): Vec => add(m.t, add(add(mul(m.x, u[0]), mul(m.y, u[1])), mul(m.z, u[2])))
+
 /** Điểm bắt được gần nhất và chỗ vừa bấm chuột. */
 let snap: { x: number; y: number; z?: number } | undefined
 let pressed: Flat | undefined

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { acrossRound, angleOf, directions, follow, gridStep, meet, middle, type Path, type Sight, tangents, toGrid } from '../src/commands/tracking.ts'
+import { acrossRound, angleOf, blend, directions, follow, gridStep, meet, middle, type Path, type Sight, tangents, toGrid } from '../src/commands/tracking.ts'
 import type { Vec } from '../src/solid/vec.ts'
 
 const X: Vec = [1, 0, 0]
@@ -25,6 +25,12 @@ test('gần chỗ hai đường gióng cắt nhau thì lấy đúng giao điểm
   assert.equal(got?.on.length, 2)
   // Hướng quay về phía con trỏ, để gõ chiều dài đi đúng chiều.
   near(got?.on.find(p => p.origin[1] === 200)?.dir, [0, -1, 0])
+})
+
+test('point filters: lấy trục nêu tên từ điểm đầu, trục còn lại từ điểm sau', () => {
+  near(blend('X', [1, 2, 3], [7, 8, 9]), [1, 8, 9])
+  near(blend('XY', [1, 2, 3], [7, 8, 9]), [1, 2, 9])
+  near(blend('YZ', [1, 2, 3], [7, 8, 9]), [7, 2, 3])
 })
 
 test('sát điểm gốc thì không đoán hướng', () => {

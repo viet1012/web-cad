@@ -106,6 +106,9 @@ export function gridStep(unitSize: number, pixels: number, least = 8): number {
 
 export const middle = (a: Vec, b: Vec): Vec => mul(add(a, b), 0.5)
 
+/** Lấy các trục nêu tên từ điểm đầu, các trục còn lại từ điểm sau (point filters). */
+export const blend = (axes: string, a: Vec, b: Vec): Vec => [0, 1, 2].map(i => (axes.includes('XYZ'[i]) ? a : b)[i]) as unknown as Vec
+
 /** Góc của một hướng so với trục X của hệ trục đang dùng, từ 0 đến dưới 360 độ. */
 export function angleOf(dir: Vec, x: Vec, y: Vec): number {
   const a = (Math.atan2(dot(dir, y), dot(dir, x)) * 180) / Math.PI

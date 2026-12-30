@@ -6,6 +6,7 @@ import { SpacingCmd } from './drafting'
 import { DivideCmd, DonutCmd, MeasureCmd, TextCmd } from './draw'
 import { SvgCmd } from './exports'
 import { FlatshotCmd } from './flatshot'
+import { GripMoveCmd } from './grips'
 import { icons } from './icons'
 import { AlignCmd, BreakCmd, LengthenCmd, MatchPropCmd, OverkillCmd } from './modify'
 import { LayoutCmd, MviewCmd, PlotCmd, PlotWindowCmd } from './plot'
@@ -131,7 +132,7 @@ export const COMMANDS: Spec[] = [
   { name: '3dmirror', aliases: ['MIRROR3D'], label: '3D Mirror', tip: 'Mirror objects across any plane', cmd: () => new Mirror3dCmd() },
   { name: '3dscale', aliases: ['3S'], label: '3D Scale', tip: 'Scale objects by different factors in X, Y and Z', cmd: () => new Scale3dCmd() },
   { name: 'massprop', aliases: [], label: 'Volume', tip: 'Show volume, area, centroid and size of 3D solids', cmd: () => new MassPropCmd() },
-  { name: 'viewtop', aliases: [], label: 'Top', tip: 'Look straight down (normal 2D view)', cmd: () => new LookCmd('Top') },
+  { name: 'viewtop', aliases: ['PLAN'], label: 'Top', tip: 'Look straight down (normal 2D view)', cmd: () => new LookCmd('Top') },
   { name: 'viewfront', aliases: [], label: 'Front', tip: 'Look from the front', cmd: () => new LookCmd('Front') },
   { name: 'viewright', aliases: [], label: 'Right', tip: 'Look from the right side', cmd: () => new LookCmd('Right') },
   { name: 'viewse', aliases: ['ISO'], label: 'SE Isometric', tip: 'Look from above at an angle', cmd: () => new LookCmd('SE') },
@@ -147,6 +148,7 @@ export const COMMANDS: Spec[] = [
   { name: 'cleanscan', aliases: ['CLS'], label: 'Clean up scan', tip: 'Rebuild circles, center lines and hidden lines that a scan broke into pieces, and delete duplicate lines', cmd: () => new CleanScanCmd() },
   { name: 'agentrules', aliases: [], label: 'Agent Rules', tip: 'Choose the rule files that the AI agent follows', cmd: () => new AgentRulesCmd() },
   { name: 'csvg', aliases: ['SVGOUT'], label: '', tip: 'Export the drawing as SVG', cmd: () => new SvgCmd() },
+  { name: 'gripmove', aliases: [], label: '', tip: 'Move the grip you clicked', cmd: () => new GripMoveCmd() },
   { name: 'plotwindow', aliases: [], label: '', tip: 'Pick the area to plot', cmd: () => new PlotWindowCmd() },
   { name: 'snap', aliases: ['SN', 'GRID'], label: '', tip: 'Set the spacing of the grid (F7) and snap (F9)', cmd: () => new SpacingCmd() },
   { name: 'qsave', aliases: ['SAVE'], label: '', tip: 'Save the drawing', cmd: () => new SaveCmd() },
