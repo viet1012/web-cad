@@ -1,4 +1,4 @@
-import { AcDbArc, AcDbBlockReference, AcDbCircle, AcDbCurve, type AcDbEntity, AcDbLine, AcDbPolyline, AcDbRay, AcDbXline } from '@mlightcad/data-model'
+import { AcDbArc, AcDbBlockReference, AcDbCircle, AcDbCurve, type AcDbEntity, AcDbLine, AcDbPolyline, AcDbRay, AcDbRegion, AcDbXline } from '@mlightcad/data-model'
 
 import { verticesOf } from './poly.ts'
 import type { Piece } from './region.ts'
@@ -12,6 +12,7 @@ export function piecesOf(e: AcDbEntity, depth = 0): Piece[] {
     // Block lồng quá sâu thì bỏ qua cho khỏi treo máy.
     return depth > 4 ? [] : e.explode().flatMap(part => piecesOf(part, depth + 1))
   }
+  if (e instanceof AcDbRegion) return e.explode().flatMap(part => piecesOf(part, depth + 1))
   if (e instanceof AcDbLine) return [{ a: e.startPoint, b: e.endPoint, bulge: 0 }]
   if (e instanceof AcDbRay || e instanceof AcDbXline || !(e instanceof AcDbCurve)) return []
   if (e instanceof AcDbCircle && flatUp(e.normal)) {

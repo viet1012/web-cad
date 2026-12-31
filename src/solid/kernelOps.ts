@@ -3,6 +3,7 @@ import type { OpenCascadeInstance, TopoDS_Edge, TopoDS_Shape, TopoDS_Wire } from
 import { type Brep, type Edge, edgePoints, edgesOf, type Face, facesOf, packKnots, startOf, transformBrep, UnsupportedShape } from './brep.ts'
 import { type Drawing, type Flat, type Stroke, tidyDrawing } from './flat.ts'
 import { cutCircles, splined } from './patch.ts'
+import { isPlate, samePlane, uprightPlate } from './plate.ts'
 import { cone, sphere } from './primitives.ts'
 import { offsetRound, roundOf } from './round.ts'
 import { readStep } from './stepRead.ts'
@@ -204,6 +205,26 @@ export function solidKernel(oc: OpenCascadeInstance) {
   }
   const fuse = (shapes: TopoDS_Shape[]) => (shapes.length > 1 ? combine('BRepAlgoAPI_Fuse', shapes.slice(0, 1), shapes.slice(1)) : shapes[0])
 
+  /** Cộng, trừ, giao các tấm phẳng. Trả về undefined nếu không còn gì. */
+  function plates(op: 'union' | 'subtract' | 'intersect', bodies: Brep[], tools: Brep[] = []): TopoDS_Shape | undefined {
+    const all = [...bodies, ...tools]
+    if (!all.every(isPlate)) throw new SolidError('Select only regions, or only 3D solids.')
+    if (!samePlane(all)) throw new SolidError('The regions must lie in the same plane.')
+    const faces = (list: Brep[]) => list.map(b => each(load(b), kind.TopAbs_FACE))
+    const [first, ...rest] = faces(bodies)
+    const joined =
+      op === 'subtract' ? combine('BRepAlgoAPI_Cut', first, faces(tools).flat())
+      : op === 'intersect' ? rest.reduce((a, b) => combine('BRepAlgoAPI_Common', each(a, kind.TopAbs_FACE), b), compound(first))
+      : combine('BRepAlgoAPI_Fuse', first.slice(0, 1), [...first.slice(1), ...rest.flat()])
+    const left = each(joined, kind.TopAbs_FACE)
+    if (!left.length) return undefined
+    const unify = use(new oc.ShapeUpgrade_UnifySameDomain(compound(left), true, true, false))
+    unify.Build()
+    const done = compound(each(use(unify.Shape()), kind.TopAbs_FACE))
+    if (!use(new oc.BRepCheck_Analyzer(done, true, false, false)).IsValid()) throw new Error('region')
+    return done
+  }
+
   const facesIn = (profiles: Brep[]) => profiles.flatMap(p => each(load(p), kind.TopAbs_FACE))
   const wiresOf = (s: TopoDS_Shape) => each(s, kind.TopAbs_WIRE).map(w => use(oc.TopoDS.Wire(w)))
 
@@ -309,13 +330,20 @@ export function solidKernel(oc: OpenCascadeInstance) {
         return [made]
       }
       case 'union':
+        if (r.bodies[0].sheet) return [plates('union', r.bodies)!]
         return [tidy(fuse(r.bodies.map(load)), true)]
       case 'subtract':
         return r.bodies.flatMap(b => {
+          if (b.sheet) return plates('subtract', [b], r.tools) ?? []
           const cut = combine('BRepAlgoAPI_Cut', [load(b)], r.tools.map(load))
           return each(cut, kind.TopAbs_SOLID).length ? [tidy(cut, true)] : []
         })
       case 'intersect': {
+        if (r.bodies[0].sheet) {
+          const shared = plates('intersect', r.bodies)
+          if (!shared) throw new SolidError('These regions do not overlap.')
+          return [shared]
+        }
         const [first, ...rest] = r.bodies.map(load)
         const common = rest.reduce((a, b) => combine('BRepAlgoAPI_Common', [a], [b]), first)
         if (!each(common, kind.TopAbs_SOLID).length) throw new SolidError('These solids do not overlap.')
@@ -600,7 +628,12 @@ export function solidKernel(oc: OpenCascadeInstance) {
         const shapes = r.bodies.map(load)
         return { drawings: r.views.map(v => projected(shapes, v.toward, v.right)) }
       }
-      return { solids: run(r).map(s => ({ brep: transformBrep(save(s), back), mesh: home(mesh(s)) })) }
+      return {
+        solids: run(r).map(s => {
+          const brep = transformBrep(save(s), back)
+          return { brep: brep.sheet ? uprightPlate(brep) : brep, mesh: home(mesh(s)) }
+        })
+      }
     } catch (error) {
       if (error instanceof SolidError) throw error
       if (error instanceof UnsupportedShape) throw new SolidError(error.message)

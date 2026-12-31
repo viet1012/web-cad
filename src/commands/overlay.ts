@@ -18,7 +18,9 @@ export const guides = {
   /** Điểm đầu và điểm cuối của phép tìm điểm giữa. */
   mid: undefined as [Vec, Vec?] | undefined,
   /** Điểm gốc của FROM, điểm đầu của point filters, và con trỏ. */
-  link: undefined as [Vec, Vec?] | undefined
+  link: undefined as [Vec, Vec?] | undefined,
+  /** Các điểm của spline đang sửa; linked = nối chúng bằng nét đứt. */
+  vertices: undefined as { points: Vec[]; linked: boolean } | undefined
 }
 
 let canvas: HTMLCanvasElement | undefined
@@ -36,8 +38,8 @@ export function redraw() {
 function paint() {
   const view = currentView() as AcTrView2d | undefined
   if (!view) return
-  const { held, paths, mid, link } = guides
-  const empty = !state.grid && !held.length && !paths.length && !mid && !link
+  const { held, paths, mid, link, vertices } = guides
+  const empty = !state.grid && !held.length && !paths.length && !mid && !link && !vertices
   if (empty && !canvas) return
   canvas ??= Object.assign(document.createElement('canvas'), { className: 'draft-overlay' })
   if (canvas.previousSibling !== view.canvas) view.canvas.after(canvas)
@@ -56,6 +58,17 @@ function paint() {
   const project = projector(view)
   g.strokeStyle = g.fillStyle = '#ffa940'
   g.lineWidth = 1.5
+  if (vertices) {
+    const spots = vertices.points.map(p => project(p))
+    g.lineWidth = 1
+    if (vertices.linked) {
+      g.setLineDash([3, 4])
+      spots.slice(1).forEach((p, i) => line(g, ...spots[i], ...p))
+      g.setLineDash([])
+    }
+    for (const [x, y] of spots) g.strokeRect(x - 4, y - 4, 8, 8)
+    g.lineWidth = 1.5
+  }
   for (const p of held) cross(g, project(p), 5)
   if (guides.point) {
     g.lineWidth = 1

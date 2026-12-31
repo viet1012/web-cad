@@ -1,21 +1,30 @@
 import {
   AcDb3dSolid,
+  AcDbArc,
+  AcDbCircle,
   AcDbDwgVersion,
   type AcDbDxfFiler,
+  AcDbEllipse,
   type AcDbEntity,
+  AcDbLine,
   AcDbOsnapMode,
   acdbPreferMeshWireframe,
+  AcDbRegion,
+  AcDbSpline,
   AcGeBox3d,
+  acgeGetOcsReferenceVector,
   AcGeMatrix3d,
   AcGePoint3d,
-  type AcGePoint3dLike
+  type AcGePoint3dLike,
+  AcGeVector3d
 } from '@mlightcad/data-model'
 
 import { readAcis } from './acisRead.ts'
 import { writeSab, writeSat } from './acisWrite.ts'
-import { type Brep, curvePoint, edgeRange, edgesOf, facesOf, transformBrep } from './brep.ts'
+import { type Brep, curvePoint, type Edge, edgeRange, edgesOf, facesOf, transformBrep } from './brep.ts'
 import type { Mesh } from './kernelOps.ts'
-import { mul, add, cross, type Motion, neg, uniformScale, type Vec } from './vec.ts'
+import { isPlate, type Plate, plateOf } from './plate.ts'
+import { mul, add, cross, dot, len, type Motion, neg, uniformScale, type Vec } from './vec.ts'
 import { wireframe } from './wire.ts'
 
 /** Phần dữ liệu bên trong của khối 3D ở thư viện (data-model 1.17.0). */
@@ -35,12 +44,14 @@ const base = Object.getPrototypeOf(AcDb3dSolid.prototype) as Omit<Modeler, 'tran
   subWorldDraw(renderer: unknown): unknown
   transformBy(m: AcGeMatrix3d): unknown
   dxfOutFields(f: AcDbDxfFiler): unknown
+  subExplode(): AcDbEntity[] | undefined
 }
 const inside = (e: AcDbEntity) => e as Modeler
 
 /** Khối 3D, tấm phẳng (REGION) hoặc mặt cong, tức mọi thứ lưu bằng ACIS. */
 export const isModeler = (e: unknown): e is AcDb3dSolid => Object.prototype.isPrototypeOf.call(base, e as object)
 export const isSolid = (e: unknown): e is AcDb3dSolid => e instanceof AcDb3dSolid
+export const isRegion = (e: unknown): e is AcDbRegion => e instanceof AcDbRegion
 
 export function motionOf({ elements: e }: AcGeMatrix3d): Motion {
   return { x: [e[0], e[1], e[2]], y: [e[4], e[5], e[6]], z: [e[8], e[9], e[10]], t: [e[12], e[13], e[14]] }
@@ -100,10 +111,47 @@ export const setMesh = (e: AcDbEntity, mesh: Mesh) => {
 }
 export const hasMesh = (e: AcDbEntity) => !!inside(e)._mesh
 
-export function solidEntity(brep: Brep, mesh?: Mesh): AcDb3dSolid {
-  const e = new AcDb3dSolid({ sabBytes: writeSab(brep) })
+/** Khối đặc, hoặc REGION nếu là tấm phẳng. */
+export function solidEntity(brep: Brep, mesh?: Mesh): AcDb3dSolid | AcDbRegion {
+  const e = new (brep.sheet ? AcDbRegion : AcDb3dSolid)({ sabBytes: writeSab(brep) })
   if (mesh) setMesh(e, mesh)
   return e
+}
+
+const plates = new WeakMap<Brep, Plate>()
+/** Diện tích, chu vi… của REGION; undefined nếu đối tượng không phải tấm phẳng đọc được. */
+export function plateIn(e: AcDbEntity): Plate | undefined {
+  const b = isRegion(e) ? tryBrep(e) : undefined
+  if (!b || !isPlate(b)) return undefined
+  if (!plates.has(b)) plates.set(b, plateOf(b))
+  return plates.get(b)
+}
+
+/** Một cạnh trở lại thành đối tượng 2D. */
+function outline(e: Edge): AcDbEntity[] {
+  const c = e.curve
+  if (!c) return []
+  if (c.kind === 'line') return [new AcDbLine(point(e.from.at), point(e.to.at))]
+  if (c.kind === 'nurbs') return [new AcDbSpline(c.points.map(point), c.knots, c.weights, c.degree, e.from === e.to)]
+  const v = (p: Vec) => new AcGeVector3d(p[0], p[1], p[2])
+  // Nhìn từ trên xuống thì luôn đi ngược chiều kim đồng hồ, như đối tượng vẽ bằng lệnh thường.
+  const down = c.normal[2] < -1e-9
+  const n = down ? neg(c.normal) : c.normal
+  const [t0, t1] = down ? edgeRange(e).map(t => -t).reverse() : edgeRange(e)
+  const whole = e.from === e.to
+  if (Math.abs(c.ratio - 1) > 1e-9) {
+    // Bán trục lớn phải là trục dài hơn.
+    const long = c.ratio <= 1
+    const major = long ? c.major : mul(cross(n, c.major), c.ratio)
+    const spin = long ? 0 : Math.PI / 2
+    return [new AcDbEllipse(point(c.center), v(n), v(major), len(major), len(major) * (long ? c.ratio : 1 / c.ratio), whole ? 0 : t0 - spin, whole ? Math.PI * 2 : t1 - spin)]
+  }
+  if (whole) return [new AcDbCircle(point(c.center), len(c.major), v(n))]
+  const x = acgeGetOcsReferenceVector(v(n))
+  const axis: Vec = [x.x, x.y, x.z]
+  const from = Math.atan2(dot(c.major, cross(n, axis)), dot(c.major, axis))
+  const turn = (a: number) => ((a % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)
+  return [new AcDbArc(point(c.center), len(c.major), turn(from + t0), turn(from + t1), v(n))]
 }
 
 /** Hình tạm bằng nét, dùng để xem trước và đánh dấu; không bao giờ được lưu. */
@@ -295,6 +343,12 @@ export function installSolids() {
   base.subGetOsnapPoints = function (this: Modeler, mode: AcDbOsnapMode, _pick: AcGePoint3dLike, _last: AcGePoint3dLike, out: AcGePoint3dLike[]) {
     const brep = tryBrep(this)
     if (brep) out.push(...snapPoints(brep, mode).map(point))
+  }
+
+  // EXPLODE: REGION trở lại thành các đường biên.
+  base.subExplode = function (this: Modeler) {
+    const brep = isRegion(this) ? tryBrep(this) : undefined
+    return brep && edgesOf(brep).flatMap(outline).map(e => e.setPropertiesFrom(this))
   }
 
   base.dxfOutFields = function (this: Modeler, filer: AcDbDxfFiler) {

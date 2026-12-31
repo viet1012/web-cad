@@ -17,6 +17,7 @@ import DraftBar from './ui/DraftBar.vue'
 import HatchDialog from './ui/HatchDialog.vue'
 import HistoryPanel from './ui/HistoryPanel.vue'
 import KeysDialog from './ui/KeysDialog.vue'
+import LayerStateDialog from './ui/LayerStateDialog.vue'
 import RevisionPanel from './ui/RevisionPanel.vue'
 import PlotDialog from './ui/PlotDialog.vue'
 import QuickProps from './ui/QuickProps.vue'
@@ -195,6 +196,7 @@ window.addEventListener(
     <PlotDialog />
     <TableDialog />
     <HatchDialog />
+    <LayerStateDialog />
     <AgentRulesDialog />
     <KeysDialog />
     <template v-if="state.ready">

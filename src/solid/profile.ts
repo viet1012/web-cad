@@ -13,6 +13,7 @@ import {
 import { type Brep, type Curve, type Edge, edgePoints, facesOf, type Vertex } from './brep.ts'
 import { brepOf, isModeler } from './entity.ts'
 import { SolidError } from './kernelOps.ts'
+import { crossesItself, uprightPlate } from './plate.ts'
 import { add, cross, dot, gap, len, mul, neg, sub, unit, type Vec } from './vec.ts'
 
 type P = { x: number; y: number; z?: number }
@@ -227,6 +228,27 @@ export function profilesFrom(entities: AcDbEntity[]): { profiles: Profile[]; ope
   const all = chains(pieces, sizeOf(pieces.flatMap(p => p.edges)))
   profiles.push(...all.filter(c => c.closed).map(sheetFrom))
   return { profiles, open: all.filter(c => !c.closed).flatMap(c => c.sources), other }
+}
+
+/** Mỗi đường kín thành một REGION riêng, như AutoCAD; lỗ thì làm bằng SUBTRACT. */
+export function regionsFrom(entities: AcDbEntity[]): { regions: { brep: Brep; sources: AcDbEntity[] }[]; skipped: number; crossed: number } {
+  const pieces = entities.flatMap(source => {
+    const edges = isModeler(source) ? undefined : edgesFrom(source)
+    return edges?.length ? [{ edges, source }] : []
+  })
+  const all = chains(pieces, sizeOf(pieces.flatMap(p => p.edges)))
+  const closed = all.filter(c => c.closed)
+  // Một đường hỏng không được kéo theo các đường khác.
+  const regions = closed.flatMap(c => {
+    try {
+      const { brep, sources } = sheetFrom(c)
+      return crossesItself(brep) ? [] : [{ brep: uprightPlate(brep), sources }]
+    } catch (error) {
+      if (error instanceof SolidError) return []
+      throw error
+    }
+  })
+  return { regions, skipped: entities.length - closed.reduce((n, c) => n + c.sources.length, 0), crossed: closed.length - regions.length }
 }
 
 /** Gộp các đường kín nằm gọn trong một đường khác cùng mặt phẳng thành lỗ của đường đó. */

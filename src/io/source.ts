@@ -2,6 +2,7 @@ import { AcDbDatabase, AcDbFileType } from '@mlightcad/data-model'
 
 import { keepEmbeddedBlocks } from './embedded'
 import { installDimensionDxf } from './dimensions'
+import { keepLayerStates } from './layerStates'
 import { installOwnerRepair } from './owners'
 import { installTableDxf } from './tableDxf'
 import { padUnicode, withEncoding } from './unicode'
@@ -51,5 +52,6 @@ export function installReader({ remember = false } = {}) {
     }
     await read.call(this, data, options, type)
     keepEmbeddedBlocks(this)
+    keepLayerStates(this)
   }
 }

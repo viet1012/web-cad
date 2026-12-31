@@ -1,8 +1,9 @@
 import {
-  AcCmColor, AcDb3PointAngularDimension, AcDbArc, AcDbBlockReference, AcDbCircle, AcDbCurve, type AcDbDatabase, AcDbDimension, type AcDbEntity, AcDbHatch, AcDbLine, AcDbMText, AcDbPolyline, AcDbText
+  AcCmColor, AcDb3PointAngularDimension, AcDbArc, AcDbBlockReference, AcDbCircle, AcDbCurve, type AcDbDatabase, AcDbDimension, type AcDbEntity, AcDbHatch, AcDbLine, AcDbMText, AcDbPolyline, AcDbRegion, AcDbText
 } from '@mlightcad/data-model'
 
 import { plainText } from '../ai/drawingText.ts'
+import { plateIn } from '../solid/entity.ts'
 
 export interface Choice {
   value: string
@@ -93,6 +94,7 @@ const KINDS: Kind[] = [
     { key: 'angle', name: 'Góc xoay', get: e => degrees(e.rotation) }
   ]),
   kind(AcDbHatch, 'Mặt cắt (Hatch)', [{ key: 'pattern', name: 'Mẫu', get: e => e.patternName }, { key: 'scale', name: 'Tỉ lệ', get: e => (e.isSolidFill ? undefined : e.patternScale) }, area()]),
+  kind(AcDbRegion, 'Vùng (Region)', [{ key: 'area', name: 'Diện tích', get: e => plateIn(e)?.area }, { key: 'perimeter', name: 'Chu vi', get: e => plateIn(e)?.perimeter }]),
   kind(AcDbCurve, '', [length(), area()])
 ]
 const OTHERS: Record<string, string> = { SPLINE: 'Đường cong (Spline)', ELLIPSE: 'Elip', '3DSOLID': 'Khối 3D', POLYLINE: 'Polyline 3D', ACAD_TABLE: 'Bảng', MULTILEADER: 'Chú dẫn', LEADER: 'Chú dẫn', WIPEOUT: 'Vùng che', TOLERANCE: 'Dung sai hình học', SOLID: 'Mặt tô đặc', POINT: 'Điểm' }

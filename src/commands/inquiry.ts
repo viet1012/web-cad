@@ -3,6 +3,7 @@ import {
   AcDbArc, AcDbBlockReference, AcDbCircle, AcDbCurve, AcDbDimension, type AcDbEntity, AcDbHatch, AcDbLine, AcDbMText, AcDbPolyline, AcDbText, AcGeMatrix3d
 } from '@mlightcad/data-model'
 
+import { plateIn } from '../solid/entity'
 import { state } from '../state'
 import { calculate } from './calc'
 import { curveLength, dist, draw } from './geometry'
@@ -48,6 +49,12 @@ function describe(e: AcDbEntity): string[] {
     add('Scale', `${num(e.scaleFactors.x)}, ${num(e.scaleFactors.y)}, ${num(e.scaleFactors.z)}   Rotation: ${degrees(e.rotation)}`)
     for (const a of e.attributeIterator()) add(a.tag, a.textString)
   } else if (e instanceof AcDbHatch) add('Pattern', `${e.patternName}   Scale: ${num(e.patternScale)}   Angle: ${degrees(e.patternAngle)}`)
+  const plate = plateIn(e)
+  if (plate) {
+    add('Area', num(plate.area))
+    add('Perimeter', num(plate.perimeter))
+    add('Centroid', plate.center.map(num).join(', '))
+  }
   const length = e instanceof AcDbCurve ? curveLength(e) : 0
   if (length > 0) add('Length', num(length))
   const area = e instanceof AcDbHatch || (e instanceof AcDbCurve && e.closed) ? Math.abs(e.area) : 0

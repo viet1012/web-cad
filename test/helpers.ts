@@ -5,6 +5,7 @@ import { AcDbDatabase, acdbHostApplicationServices, AcDbFileType } from '@mlight
 import { dwg_to_dxf, dxf_to_dwg, initSync } from '../src/dwgio/dwgio.js'
 import { keepEmbeddedBlocks } from '../src/io/embedded.ts'
 import { fixDxf } from '../src/io/fixDxf.ts'
+import { keepLayerStates } from '../src/io/layerStates.ts'
 import { padUnicode, splitUnicode } from '../src/io/unicode.ts'
 import { convertSolids } from '../src/solid/dxfPayloads.ts'
 
@@ -19,6 +20,7 @@ export async function open(dxf: string | Uint8Array): Promise<AcDbDatabase> {
   const bytes = typeof dxf === 'string' ? new TextEncoder().encode(dxf) : dxf
   await db.read(padUnicode(new Uint8Array(bytes).buffer), { readOnly: false } as never, AcDbFileType.DXF)
   keepEmbeddedBlocks(db)
+  keepLayerStates(db)
   return db
 }
 export const blank = () => open(file('../public/cad-data/templates/acadiso.dxf'))

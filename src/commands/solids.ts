@@ -2,6 +2,7 @@ import {
   type AcApContext,
   AcApDocManager,
   acapActiveSpace,
+  AcApLayerService,
   AcApVisualStyleService,
   type AcTrView2d
 } from '@mlightcad/cad-simple-viewer'
@@ -11,12 +12,12 @@ import { state } from '../state'
 import { boxHit, faceHit, frameAlong, insideFace, middleOf, nearestEdge, normalOf } from '../solid/aim'
 import { type Brep, edgePoints, facesOf, transformBrep, UnsupportedShape } from '../solid/brep'
 import { Engine } from '../solid/engine'
-import { brepOf, ghost, isSolid, motionOf, solidEntity } from '../solid/entity'
+import { brepOf, ghost, isRegion, isSolid, motionOf, plateIn, solidEntity } from '../solid/entity'
 import { type Made, type Mass, type Mesh, SolidError, type SolidRequest } from '../solid/kernelOps'
 import { box, cone, pyramid, sphere, torus, wedge } from '../solid/primitives'
 import { onRound, ontoRound, outwardAt, type Round, roundOf } from '../solid/round'
 import { settleSolids } from '../solid/settle'
-import { pathFrom, pathStart, type Profile, profilesFrom, withHoles } from '../solid/profile'
+import { pathFrom, pathStart, type Profile, profilesFrom, regionsFrom, withHoles } from '../solid/profile'
 import { add, cross, dot, gap, len, type Motion, move, mul, sub, turn, unit, type Vec } from '../solid/vec'
 import { wireframe } from '../solid/wire'
 import { ownerOf, replaceEntity } from './geometry'
@@ -98,6 +99,36 @@ export abstract class SolidCommand extends WriteCommand {
       return undefined
     }
     return good
+  }
+  /** Khối 3D, hoặc REGION; hai loại không trộn chung. */
+  protected async bodies(context: AcApContext, message: string, least = 1): Promise<AcDbEntity[] | undefined> {
+    const picked = await askSelection(context, message)
+    if (!picked.length) return undefined
+    const [solids, regions] = [picked.filter(isSolid), picked.filter(isRegion)]
+    if (solids.length && regions.length) throw new SolidError('Select only regions, or only 3D solids.')
+    const good = solids.length ? solids : regions
+    if (good.length < least) throw new SolidError(least > 1 ? `Select at least ${least} 3D solids or regions.` : 'No 3D solids or regions were selected.')
+    return good
+  }
+}
+
+/** Biến đường kín thành tấm phẳng để đo, cộng trừ, hoặc đùn thành khối. */
+export class RegionCmd extends SolidCommand {
+  protected async work(context: AcApContext) {
+    const items = await askSelection(context, 'Select closed shapes to turn into regions:')
+    if (!items.length) return
+    const db = context.doc.database
+    const free = items.filter(e => !AcApLayerService.isEntityOnLockedLayer(db, e))
+    const { regions, skipped, crossed } = regionsFrom(free)
+    const left = [
+      items.length > free.length && `${items.length - free.length} on a locked layer`,
+      skipped && `${skipped} not part of a closed shape`,
+      crossed && `${crossed} shape(s) that cross themselves or are not flat`
+    ].filter(Boolean).join(', ')
+    if (!regions.length) throw new SolidError(`No region was created${left ? `: ${left}` : ''}. The ends of lines and arcs must touch.`)
+    context.doc.entityService.eraseEntities([...new Set(regions.flatMap(r => r.sources.map(s => s.objectId)))])
+    acapActiveSpace(db).appendEntity(regions.map(r => solidEntity(r.brep)))
+    this.notify(`${regions.length} region(s) created.${left ? ` Skipped: ${left}.` : ''}`)
   }
 }
 
@@ -435,7 +466,7 @@ export class LoftCmd extends ProfileCommand {
 
 export class UnionCmd extends SolidCommand {
   protected async work(context: AcApContext) {
-    const items = await this.solids(context, 'Select solids to join:', 2)
+    const items = await this.bodies(context, 'Select solids or regions to join:', 2)
     if (!items) return
     const made = await build({ op: 'union', bodies: items.map(brepOf) })
     if (this.replace(context, items[0], made)) context.doc.entityService.eraseEntities(items.slice(1).map(e => e.objectId))
@@ -444,7 +475,7 @@ export class UnionCmd extends SolidCommand {
 
 export class IntersectCmd extends SolidCommand {
   protected async work(context: AcApContext) {
-    const items = await this.solids(context, 'Select solids to intersect:', 2)
+    const items = await this.bodies(context, 'Select solids or regions to intersect:', 2)
     if (!items) return
     const made = await build({ op: 'intersect', bodies: items.map(brepOf) })
     if (this.replace(context, items[0], made)) context.doc.entityService.eraseEntities(items.slice(1).map(e => e.objectId))
@@ -453,19 +484,20 @@ export class IntersectCmd extends SolidCommand {
 
 export class SubtractCmd extends SolidCommand {
   protected async work(context: AcApContext) {
-    const bodies = await this.solids(context, 'Select solids to subtract from:')
+    const bodies = await this.bodies(context, 'Select solids or regions to subtract from:')
     if (!bodies) return
-    const picked = await this.solids(context, 'Select solids to subtract:')
+    const picked = await this.bodies(context, 'Select solids or regions to subtract:')
     if (!picked) return
     const tools = picked.filter(t => !bodies.includes(t))
-    if (!tools.length) throw new SolidError('Select different solids to subtract.')
+    if (!tools.length) throw new SolidError('Select different objects to subtract.')
+    if (isRegion(tools[0]) !== isRegion(bodies[0])) throw new SolidError('Select only regions, or only 3D solids.')
     const results: Made[][] = []
     for (const b of bodies) results.push(await build({ op: 'subtract', bodies: [brepOf(b)], tools: tools.map(brepOf) }))
     const gone = results.filter(r => !r.length).length
     let changed = 0
     bodies.forEach((b, i) => (changed += Number(this.replace(context, b, results[i]))))
     if (changed) context.doc.entityService.eraseEntities(tools.map(e => e.objectId))
-    if (gone) this.notify(`${gone} solid(s) were completely removed.`)
+    if (gone) this.notify(`${gone} object(s) were completely removed.`)
   }
 }
 
@@ -867,8 +899,9 @@ export class MassPropCmd extends SolidCommand {
     this.recordsUndoStack = false
   }
   protected async work(context: AcApContext) {
-    const items = await this.solids(context, 'Select solids to measure:')
+    const items = await this.bodies(context, 'Select solids or regions to measure:')
     if (!items) return
+    if (isRegion(items[0])) return this.plates(items)
     const m = (await compute({ op: 'mass', bodies: items.map(brepOf) })).mass as Mass
     this.notify(
       [
@@ -880,6 +913,20 @@ export class MassPropCmd extends SolidCommand {
         `Size: ${spot(sub(m.max, m.min))}`
       ].join('   |   ')
     )
+  }
+  private plates(items: AcDbEntity[]) {
+    const all = items.map(plateIn).filter(p => !!p)
+    if (!all.length) throw new SolidError('These regions cannot be measured.')
+    const area = all.reduce((n, p) => n + p.area, 0)
+    const center = all.reduce<Vec>((c, p) => add(c, mul(p.center, p.area / area)), [0, 0, 0])
+    const facts = [`Regions: ${all.length}`, `Area: ${round(area)}`, `Perimeter: ${round(all.reduce((n, p) => n + p.perimeter, 0))}`, `Centroid: ${spot(center)}`]
+    // Mô men quán tính chỉ có nghĩa rõ ràng khi mọi vùng cùng nằm ngang.
+    if (all.every(p => p.flat && p.normal[2] > 0)) {
+      const sum = (own: (p: (typeof all)[0]) => number, i: 0 | 1, j: 0 | 1) => all.reduce((n, p) => n + own(p) + p.area * (p.center[i] - center[i]) * (p.center[j] - center[j]), 0)
+      const [ix, iy, ixy] = [sum(p => p.ix, 1, 1), sum(p => p.iy, 0, 0), sum(p => p.ixy, 0, 1)]
+      facts.push(`Moments of inertia about the centroid: X ${round(ix)}, Y ${round(iy)}, XY ${round(Math.abs(ixy) < 1e-9 * (ix + iy) ? 0 : ixy)}`, `Radii of gyration: X ${round(Math.sqrt(ix / area))}, Y ${round(Math.sqrt(iy / area))}`)
+    }
+    this.notify(facts.join('   |   '))
   }
 }
 

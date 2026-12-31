@@ -40,7 +40,7 @@ export const PANELS: Panel[] = [
     into: true,
     buttons: [
       ...small('cmd-hatch', true, 'donut', 'divide', 'measure', 'boundary'),
-      { command: 'wipeout', label: 'More', small: true, iconOnly: true, after: 'cmd-hatch', more: large('wipeout', 'solid', '3dpoly', 'blend') },
+      { command: 'wipeout', label: 'More', small: true, iconOnly: true, after: 'cmd-hatch', more: large('wipeout', 'region', 'solid', '3dpoly', 'blend') },
       ...small('cmd-hatch', true, 'hatchedit')
     ]
   },
@@ -51,7 +51,7 @@ export const PANELS: Panel[] = [
     buttons: [
       { command: 'copy', label: 'Copy', small: true, after: 'cmd-scale' },
       ...small('cmd-scale', false, 'lengthen', 'align'),
-      ...small('cmd-explode', true, 'break', 'breakatpoint', 'overkill', 'pedit'),
+      ...small('cmd-explode', true, 'break', 'breakatpoint', 'overkill', 'pedit', 'splinedit'),
       { command: 'draworder', label: 'More', small: true, iconOnly: true, after: 'cmd-explode', more: large('draworder', 'reverse', 'burst', 'ncopy', 'flatten') }
     ]
   },
@@ -59,7 +59,7 @@ export const PANELS: Panel[] = [
     id: 'home-layer',
     tab: 'home',
     into: true,
-    buttons: [{ command: 'laymcur', label: 'Layer Tools', small: true, after: 'cmd-layer', more: large('laymcur', 'laymch', 'copytolayer', 'laymrg', 'setbylayer') }]
+    buttons: [{ command: 'laymcur', label: 'Layer Tools', small: true, after: 'cmd-layer', more: large('laymcur', 'laymch', 'copytolayer', 'laymrg', 'setbylayer', 'layerstate') }]
   },
   { id: 'home-utilities', tab: 'home', into: true, buttons: small('cmd-qselect', false, 'list', 'selectsimilar', 'isolateobjects') },
   { id: 'home-annotation', tab: 'home', into: true, buttons: small('cmd-mleader', false, 'text', 'table', 'dim') },
@@ -105,6 +105,7 @@ export const PANELS: Panel[] = [
     buttons: [
       { command: 'mleader', label: 'Multileader' },
       { command: 'mleaderedit', label: 'Add Leader' },
+      { command: 'mleaderalign' },
       { command: 'mleaderstyle', label: 'Multileader Style' }
     ]
   },
@@ -112,7 +113,7 @@ export const PANELS: Panel[] = [
   { id: 'scad-tables', tab: 'scad-annotate', title: 'Tables', buttons: large('table', 'tabledit') },
 
   { id: 'scad-modeling', tab: 'scad-3d', title: 'Modeling', buttons: large('box', 'cylinder', 'cone', 'sphere', 'torus', 'wedge', 'pyramid') },
-  { id: 'scad-from2d', tab: 'scad-3d', title: 'From 2D', buttons: large('extrude', 'revolve', 'sweep', 'loft', 'presspull') },
+  { id: 'scad-from2d', tab: 'scad-3d', title: 'From 2D', buttons: large('extrude', 'revolve', 'sweep', 'loft', 'presspull', 'region') },
   { id: 'scad-boolean', tab: 'scad-3d', title: 'Boolean', buttons: large('union', 'subtract', 'intersect') },
   { id: 'scad-solidedit', tab: 'scad-3d', title: 'Solid Editing', buttons: large('slice', 'filletedge', 'chamferedge', 'solidshell') },
   { id: 'scad-modify3d', tab: 'scad-3d', title: 'Modify 3D', buttons: large('3dmove', '3drotate', '3dmirror', '3dscale') },

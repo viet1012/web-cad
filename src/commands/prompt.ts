@@ -29,6 +29,21 @@ export abstract class WriteCommand extends AcEdCommand {
   }
 }
 
+/** Ở ô lệnh, thư viện trả lời Esc giống hệt Enter bỏ trống; hàm này phân biệt hai phím. undefined = đã bấm Esc. */
+async function unlessEscaped<T>(ask: () => Promise<T>): Promise<T | undefined> {
+  let escaped = false
+  const watch = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') escaped = true
+  }
+  window.addEventListener('keydown', watch, true)
+  try {
+    const r = await ask()
+    return escaped ? undefined : r
+  } finally {
+    window.removeEventListener('keydown', watch, true)
+  }
+}
+
 export async function askPoint(message: string, base?: AcGePoint3dLike) {
   const o = new AcEdPromptPointOptions(message)
   if (base) {
@@ -53,7 +68,8 @@ export async function askDistance(message: string, def?: number, base?: AcGePoin
     o.useBasePoint = true
     o.basePoint = base as never
   }
-  const r = await ed().getDistance(o)
+  const r = await unlessEscaped(() => ed().getDistance(o))
+  if (!r) return undefined
   if (r.status === AcEdPromptStatus.OK && r.value !== undefined) return r.value
   return r.status === AcEdPromptStatus.None ? def : undefined
 }
@@ -68,7 +84,10 @@ export async function askString(message: string) {
   const o = new AcEdPromptStringOptions(message)
   o.allowSpaces = true
   o.allowEmpty = true
-  const r = await ed().getString(o)
+  // Thiếu cờ này thì Enter bỏ trống ở ô lệnh bị báo "Invalid input".
+  Object.assign(o, { allowNone: true })
+  const r = await unlessEscaped(() => ed().getString(o))
+  if (!r) return undefined
   if (r.status === AcEdPromptStatus.OK) return r.stringResult ?? ''
   return r.status === AcEdPromptStatus.None ? '' : undefined
 }
@@ -80,7 +99,8 @@ export async function askKeyword<T extends string>(message: string, words: reado
     if (w === def) o.keywords.default = k
   }
   o.allowNone = true
-  const r = await ed().getKeywords(o)
+  const r = await unlessEscaped(() => ed().getKeywords(o))
+  if (!r) return undefined
   if (r.status === AcEdPromptStatus.OK || r.status === AcEdPromptStatus.Keyword) {
     return (words.find(w => w === r.stringResult) ?? def) as T
   }

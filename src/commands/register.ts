@@ -12,6 +12,8 @@ import { FlatshotCmd } from './flatshot'
 import { GripMoveCmd } from './grips'
 import { icons } from './icons'
 import { CalcCmd, CountCmd, DataExtractionCmd, IdCmd, IsolateCmd, ListCmd, NcopyCmd, SelectAllCmd, SelectSimilarCmd } from './inquiry'
+import { LayerStateCmd } from './layerStateDialog'
+import { MLeaderAlignCmd } from './mleaderCmd'
 import { AlignCmd, BreakCmd, LengthenCmd, MatchPropCmd, OverkillCmd } from './modify'
 import {
   BurstCmd, CopyToLayerCmd, DrawOrderCmd, FlattenCmd, LayMchCmd, LayMcurCmd, LayMrgCmd, NumberVarCmd, RenameCmd, SetByLayerCmd, WblockCmd
@@ -22,8 +24,9 @@ import { PurgeCmd } from './purge'
 import { type Button, type Panel, PANELS, TABS } from './ribbon'
 import {
   BoxCmd, ChamferEdgeCmd, ConeCmd, CylinderCmd, ExtrudeCmd, FilletEdgeCmd, IntersectCmd, LoftCmd, LookCmd, MassPropCmd, Mirror3dCmd, Move3dCmd,
-  PressPullCmd, PyramidCmd, RevolveCmd, Rotate3dCmd, Scale3dCmd, ShadeCmd, ShellCmd, SliceCmd, SphereCmd, SubtractCmd, SweepCmd, TorusCmd, UnionCmd, WedgeCmd
+  PressPullCmd, PyramidCmd, RegionCmd, RevolveCmd, Rotate3dCmd, Scale3dCmd, ShadeCmd, ShellCmd, SliceCmd, SphereCmd, SubtractCmd, SweepCmd, TorusCmd, UnionCmd, WedgeCmd
 } from './solids'
+import { SplinEditCmd } from './splineCmd'
 import { TableCmd, TableEditCmd } from './table'
 import { JustifyTextCmd, ScaleTextCmd, TextAlignCmd, TextCaseCmd, TextCountCmd, TextEditCmd } from './textEdit'
 import { askString, WriteCommand } from './prompt'
@@ -128,9 +131,9 @@ export const COMMANDS: Spec[] = [
   { name: 'revolve', aliases: ['REV'], label: 'Revolve', tip: 'Spin closed 2D shapes around an axis', cmd: () => new RevolveCmd() },
   { name: 'sweep', aliases: ['SW'], label: 'Sweep', tip: 'Run a closed 2D shape along a path', cmd: () => new SweepCmd() },
   { name: 'loft', aliases: [], label: 'Loft', tip: 'Join closed sections into one solid', cmd: () => new LoftCmd() },
-  { name: 'union', aliases: ['UNI'], label: 'Union', tip: 'Join 3D solids into one', cmd: () => new UnionCmd() },
-  { name: 'subtract', aliases: ['SU'], label: 'Subtract', tip: 'Cut 3D solids out of others', cmd: () => new SubtractCmd() },
-  { name: 'intersect', aliases: ['IN'], label: 'Intersect', tip: 'Keep only the part that 3D solids share', cmd: () => new IntersectCmd() },
+  { name: 'union', aliases: ['UNI'], label: 'Union', tip: 'Join 3D solids or regions into one', cmd: () => new UnionCmd() },
+  { name: 'subtract', aliases: ['SU'], label: 'Subtract', tip: 'Cut 3D solids or regions out of others', cmd: () => new SubtractCmd() },
+  { name: 'intersect', aliases: ['IN'], label: 'Intersect', tip: 'Keep only the part that 3D solids or regions share', cmd: () => new IntersectCmd() },
   { name: 'slice', aliases: ['SL'], label: 'Slice', tip: 'Cut 3D solids with a plane', cmd: () => new SliceCmd() },
   { name: 'presspull', aliases: [], label: 'Press / Pull', tip: 'Push or pull a flat face, change the diameter of a hole or shaft, or extrude a closed shape', cmd: () => new PressPullCmd() },
   { name: 'filletedge', aliases: ['FE'], label: 'Fillet edge', tip: 'Round the edges of a 3D solid', cmd: () => new FilletEdgeCmd() },
@@ -140,7 +143,7 @@ export const COMMANDS: Spec[] = [
   { name: '3drotate', aliases: ['3R'], label: '3D Rotate', tip: 'Rotate objects around any axis', cmd: () => new Rotate3dCmd() },
   { name: '3dmirror', aliases: ['MIRROR3D'], label: '3D Mirror', tip: 'Mirror objects across any plane', cmd: () => new Mirror3dCmd() },
   { name: '3dscale', aliases: ['3S'], label: '3D Scale', tip: 'Scale objects by different factors in X, Y and Z', cmd: () => new Scale3dCmd() },
-  { name: 'massprop', aliases: [], label: 'Volume', tip: 'Show volume, area, centroid and size of 3D solids', cmd: () => new MassPropCmd() },
+  { name: 'massprop', aliases: [], label: 'Volume', tip: 'Show volume, area, centroid and size of 3D solids or regions', cmd: () => new MassPropCmd() },
   { name: 'viewtop', aliases: ['PLAN'], label: 'Top', tip: 'Look straight down (normal 2D view)', cmd: () => new LookCmd('Top') },
   { name: 'viewfront', aliases: [], label: 'Front', tip: 'Look from the front', cmd: () => new LookCmd('Front') },
   { name: 'viewright', aliases: [], label: 'Right', tip: 'Look from the right side', cmd: () => new LookCmd('Right') },
@@ -166,6 +169,8 @@ export const COMMANDS: Spec[] = [
 
   { name: 'pedit', aliases: ['PE'], label: 'Edit Polyline', tip: 'Close, join, fit, reverse a polyline, change its width or its vertices', cmd: () => new PeditCmd() },
   { name: 'reverse', aliases: [], label: 'Reverse', tip: 'Reverse the direction of lines and polylines', cmd: () => new ReverseCmd() },
+  { name: 'splinedit', aliases: ['SPE'], label: 'Edit Spline', tip: 'Close, join or reverse a spline, change its points, or turn it into a polyline', cmd: () => new SplinEditCmd() },
+  { name: 'region', aliases: ['REG'], label: 'Region', tip: 'Turn closed shapes into regions that can be measured, joined and subtracted', cmd: () => new RegionCmd() },
   { name: 'boundary', aliases: ['BO', 'BPOLY'], label: 'Boundary', tip: 'Create a polyline around the closed area you click in', cmd: () => new BoundaryCmd() },
   { name: '3dpoly', aliases: ['3P'], label: '3D Polyline', tip: 'Draw a polyline through points at any height', cmd: () => new Poly3dCmd() },
   { name: 'solid', aliases: ['SO'], label: '2D Solid', tip: 'Draw a filled triangle or four-sided area', cmd: () => new SolidCmd() },
@@ -182,6 +187,7 @@ export const COMMANDS: Spec[] = [
   { name: 'laymch', aliases: [], label: 'Match Layer', tip: 'Move objects to the layer of another object', cmd: () => new LayMchCmd() },
   { name: 'copytolayer', aliases: [], label: 'Copy to Layer', tip: 'Copy objects to another layer', cmd: () => new CopyToLayerCmd() },
   { name: 'laymrg', aliases: [], label: 'Merge Layers', tip: 'Move everything on the picked layers to one layer, then delete them', cmd: () => new LayMrgCmd() },
+  { name: 'layerstate', aliases: ['LAS', 'LMAN'], label: 'Layer States', tip: 'Save the state of all layers under a name and restore it later', cmd: () => new LayerStateCmd() },
   { name: 'setbylayer', aliases: [], label: 'Set to ByLayer', tip: 'Set color, linetype and lineweight to ByLayer', cmd: () => new SetByLayerCmd() },
 
   { name: 'textedit', aliases: ['ED', 'DDEDIT', 'TEDIT', 'DIMEDIT', 'DED'], label: 'Edit Text', tip: 'Edit text, dimension text or block attributes', cmd: () => new TextEditCmd() },
@@ -195,6 +201,7 @@ export const COMMANDS: Spec[] = [
   { name: 'qdim', aliases: [], label: 'Quick Dimension', tip: 'Create a row of dimensions from the selected geometry', cmd: () => new QdimCmd() },
   { name: 'dimbreak', aliases: [], label: 'Dimension Break', tip: 'Break dimension lines where other objects cross them', cmd: () => new DimBreakCmd() },
   { name: 'dimtedit', aliases: ['DIMTED'], label: 'Move Dimension Text', tip: 'Move, align or rotate the text of a dimension', cmd: () => new DimTeditCmd() },
+  { name: 'mleaderalign', aliases: ['MLA'], label: 'Align Multileaders', tip: 'Line up multileaders, space them evenly or make them parallel', cmd: () => new MLeaderAlignCmd() },
   { name: 'hatchedit', aliases: ['HE'], label: 'Edit Hatch', tip: 'Change the pattern, scale and angle of a hatch', cmd: () => new HatchEditCmd() },
   { name: 'dimspace', aliases: [], label: 'Adjust Space', tip: 'Space parallel dimensions evenly', cmd: () => new DimSpaceCmd() },
   { name: 'dimcenter', aliases: ['DCE', 'CENTERMARK', 'CM'], label: 'Center Mark', tip: 'Draw center lines through circles and arcs', cmd: () => new CenterMarkCmd() },
