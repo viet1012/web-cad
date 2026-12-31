@@ -21,7 +21,7 @@ try {
   // Không có .env thì dùng địa chỉ mặc định.
 }
 const converter = new URL(process.env.PDF2CAD_URL || 'http://127.0.0.1:5020')
-const relayed = /^\/pdf2cad(\/api\/(health|jobs)(\/.*)?)$/
+const relayed = /^\/pdf2cad(\/api\/(?:health|jobs)(?:\/.*)?|\/fonts\/(?:index\.json|[a-z0-9]+\.ttf))$/
 
 /** Chuyển yêu cầu sang pdf2cad để trình duyệt chỉ phải nói chuyện với một địa chỉ. Chỉ mở đúng phần app cần. */
 function relay(req, res, path) {

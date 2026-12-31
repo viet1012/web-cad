@@ -4,6 +4,7 @@ import type { AddressInfo } from 'node:net'
 import { after, before, test } from 'node:test'
 
 import { convert, findService, kindOf, scaleText } from '../src/io/pdf2cad.ts'
+import { fetchFonts } from '../src/io/scanFonts.ts'
 
 // Dịch vụ giả, trả lời theo đúng dạng của src/pdf2cad/web/app.py bên dự án pdf2cad.
 const seen: string[] = []
@@ -24,6 +25,9 @@ const fake = createServer(async (req, res) => {
   seen.push(`${req.method} ${path}`)
   const json = (o: unknown, status = 200) => res.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(o))
   if (path === '/api/health') return json({ ok: true, host: 'MAY-CAD', ocr: true, running: 1, queued: 0, max_upload_mb: 200 })
+  if (path === '/fonts/index.json') return json([{ key: 'latin', names: ['Font A', 'Font A Regular'], size: 5 }, { key: 'kana', names: ['Font B'], size: 9 }, { key: '../api/bot', names: ['x'], size: 1 }, { key: 'none' }])
+  if (path === '/fonts/latin.ttf') return res.writeHead(200, { 'content-type': 'font/ttf' }).end('abcde')
+  if (path === '/fonts/kana.ttf') return res.writeHead(200, { 'content-type': 'font/ttf' }).end('cut')
   if (path === '/api/jobs') {
     sent = await body(req)
     if (behave === 'reject') return json({ detail: 'x.pdf: file hỏng, có mật khẩu hoặc không đọc được' }, 400)
@@ -128,10 +132,25 @@ test('bấm dừng thì thôi chờ và xoá việc đang chạy', async () => {
   assert.ok(seen.includes(`DELETE /api/jobs/${ID}`))
 })
 
+test('font của bản chuyển lấy một lần rồi giữ lại, file font tải dở thì bỏ', async () => {
+  const kept = new Map<string, { data: ArrayBuffer, aliases?: readonly string[] }>()
+  const store = async () => ({
+    getCachedMeshFontProgram: async (name: string) => kept.get(`${name}.ttf`)?.data,
+    persistMeshFontProgram: async (data: ArrayBuffer, name: string, aliases?: readonly string[]) => void kept.set(name, { data, aliases })
+  })
+  seen.length = 0
+  assert.equal(await fetchFonts(base, store), 1)
+  assert.deepEqual([...kept].map(([name, v]) => [name, Buffer.from(v.data).toString(), v.aliases]), [['Font A.ttf', 'abcde', ['Font A', 'Font A Regular']]])
+  assert.deepEqual(seen, ['GET /fonts/index.json', 'GET /fonts/latin.ttf', 'GET /fonts/kana.ttf'])
+  seen.length = 0
+  assert.equal(await fetchFonts(base, store), 0)
+  assert.ok(!seen.includes('GET /fonts/latin.ttf'))
+})
+
 test('chỗ chuyển tiếp chỉ mở phần cần dùng và chặn trang web khác', async () => {
   assert.deepEqual(await findService(base), { host: 'MAY-CAD', ocr: true, waiting: 1, maxMb: 200 })
   seen.length = 0
-  for (const p of ['api/bot', 'api/templates', 'api/jobs/../../api/bot', 'api/jobs/%2e%2e/%2e%2e/api/bot', 'api/docs', '']) assert.equal((await fetch(new URL(p, base))).status, 404, p)
+  for (const p of ['api/bot', 'api/templates', 'api/jobs/../../api/bot', 'api/jobs/%2e%2e/%2e%2e/api/bot', 'api/docs', 'fonts/', 'fonts/a.exe', 'fonts/../api/bot', 'fonts/x/index.json', '']) assert.equal((await fetch(new URL(p, base))).status, 404, p)
   assert.equal((await fetch(new URL('api/health', base), { headers: { 'sec-fetch-site': 'cross-site' } })).status, 403)
   assert.deepEqual(seen, [])
 })
@@ -141,4 +160,5 @@ test('dịch vụ tắt thì báo không thấy, không treo', async () => {
   await new Promise(r => fake.close(r))
   assert.equal((await fetch(new URL('api/health', base))).status, 502)
   assert.equal(await findService(base), undefined)
+  assert.equal(await fetchFonts(base, () => assert.fail('không cần tới bộ nhớ font')), 0)
 })

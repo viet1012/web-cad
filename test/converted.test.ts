@@ -17,7 +17,7 @@ test('nhận ra bản chuyển cũ và bản chuyển mới', async () => {
   const old = convertedAt(await converted('2026-11-10T05:13:39.906103+00:00'))!
   assert.equal(old.toISOString(), '2026-11-10T05:13:39.906Z')
   assert.ok(isOutdated(old))
-  assert.ok(!isOutdated(convertedAt(await converted('2026-12-20T01:00:00.123456+00:00'))!))
+  assert.ok(!isOutdated(convertedAt(await converted('2027-01-10T01:00:00.123456+00:00'))!))
 })
 
 test('dấu còn nguyên sau khi lưu lại', async () => {

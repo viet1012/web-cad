@@ -42,7 +42,7 @@ export default defineConfig(({ mode }) => ({
   // Dịch vụ pdf2cad đổi PDF, ảnh scan sang DXF. Đi qua đây để trình duyệt không chặn vì khác địa chỉ; server.mjs làm y như vậy.
   server: {
     proxy: {
-      '/pdf2cad/api': {
+      '^/pdf2cad/(api|fonts)/': {
         target: loadEnv(mode, process.cwd(), 'PDF2CAD_').PDF2CAD_URL || 'http://127.0.0.1:5020',
         changeOrigin: true,
         rewrite: path => path.replace(/^\/pdf2cad/, '')
@@ -81,6 +81,7 @@ export default defineConfig(({ mode }) => ({
       '@mlightcad/cad-simple-viewer',
       '@mlightcad/cad-svg-plugin',
       '@mlightcad/data-model',
+      '@mlightcad/mtext-renderer',
       'element-plus',
       'replicad-opencascadejs',
       'three',

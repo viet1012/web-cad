@@ -5,6 +5,7 @@ import { installDimensionDxf } from './dimensions'
 import { keepLayerStates } from './layerStates'
 import { dropLeftovers } from './leftovers'
 import { installOwnerRepair } from './owners'
+import { fontsReady, prepareFonts } from './scanFonts'
 import { installSplines } from './splines'
 import { installTableDxf } from './tableDxf'
 import { padUnicode, withEncoding } from './unicode'
@@ -41,6 +42,7 @@ export function installReader({ remember = false } = {}) {
   installDimensionDxf()
   installSolids()
   installSplines()
+  prepareFonts()
   const read = AcDbDatabase.prototype.read
   AcDbDatabase.prototype.read = async function (this: AcDbDatabase, data, options, type = AcDbFileType.DXF) {
     if (data instanceof ArrayBuffer) {
@@ -53,6 +55,7 @@ export function installReader({ remember = false } = {}) {
         options = withEncoding(data, options ?? {})
       }
     }
+    await fontsReady()
     dropLeftovers(this)
     await read.call(this, data, options, type)
     keepEmbeddedBlocks(this)
