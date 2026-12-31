@@ -41,12 +41,24 @@ const xyz = ([x, y, z]: Vec) => ({ x, y, z })
 
 export function shapeOf(e: AcDbSpline): Shape {
   const { degree, knots, controlPoints, weights } = geoOf(e)
+  return shaped(degree, knots, controlPoints, weights, e.closed)
+}
+function shaped(degree: number, knots: readonly number[], controlPoints: readonly P[], weights: readonly number[] | undefined, closed: boolean): Shape {
   // Knot trùng nhau đôi khi lệch ở chữ số cuối sau khi đọc từ file.
   const tol = 1e-9 * Math.max(1, Math.abs(knots[knots.length - 1] - knots[0]))
   const even = [...knots]
   for (let i = 1; i < even.length; i++) if (even[i] - even[i - 1] <= tol) even[i] = even[i - 1]
   const points = controlPoints.map(vec)
-  return clamp({ degree, knots: even, points, weights: weights?.length === points.length ? [...weights] : points.map(() => 1), closed: e.closed })
+  return clamp({ degree, knots: even, points, weights: weights?.length === points.length ? [...weights] : points.map(() => 1), closed })
+}
+/** Dạng thường của spline tuần hoàn; undefined khi đường đã ở dạng thường, hoặc số liệu không khớp nhau. */
+export function tidy(points: readonly P[], knots: readonly number[], weights: readonly number[] | undefined, degree = 3): Shape | undefined {
+  const n = points.length
+  if (degree < 1 || n < degree + 1 || knots.length !== n + degree + 1 || knots.some((k, i) => !Number.isFinite(k) || k < knots[i - 1])) return undefined
+  const [a, b] = [knots[degree], knots[n]]
+  const tol = 1e-9 * Math.max(1, Math.abs(knots[knots.length - 1] - knots[0]))
+  if (b - a <= tol || (a - knots[0] <= tol && knots[knots.length - 1] - b <= tol)) return undefined
+  return shaped(degree, knots, points, weights, false)
 }
 export function putShape(e: AcDbSpline, s: Shape) {
   e.rebuild(s.points.map(xyz), [...s.knots], [...s.weights], s.degree, s.closed)
@@ -224,8 +236,8 @@ export function close(s: Shape): Shape {
   const far = [...s.points].reverse().find(q => gap(q, from) > touch(s)) ?? to
   const near = s.points.find(q => gap(q, to) > touch(s)) ?? from
   const [out, into] = [unit(sub(from, far)), unit(sub(near, to))]
-  // Độ dài tay đòn như cung tròn: đi thẳng thì 1/3, vòng lại nửa đường tròn thì 2/3.
-  const turn = Math.max(-0.4, (dot(out, unit(chord)) + dot(into, unit(chord))) / 2)
+  // Độ dài tay đòn như cung tròn: đi thẳng thì 1/3, vòng lại nửa đường tròn thì 2/3; dài hơn nữa thì đường phình quá to.
+  const turn = Math.max(0, (dot(out, unit(chord)) + dot(into, unit(chord))) / 2)
   const arm = ((len(chord) * 2) / 3) / (1 + turn)
   const span = len(chord) || 1
   const bridge: Shape = {

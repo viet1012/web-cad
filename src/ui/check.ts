@@ -5,6 +5,7 @@ import { h, reactive, watch } from 'vue'
 
 import { grow } from '../ai/draw/layout'
 import { currentTrack } from '../io/autosave'
+import { convertedAt, isOutdated } from '../io/converted'
 import { history } from '../io/history'
 import type { Page } from '../io/pdf2cad'
 import { type Cleaned, refine } from '../io/refine'
@@ -133,7 +134,48 @@ export async function lookForScan() {
   } catch (e) {
     console.warn('Không dùng được ảnh gốc để soát chữ:', e)
   }
-  if (!page && track === currentTrack() && check.doubts.length && !check.open) remind()
+  if (page || track !== currentTrack() || check.open) return
+  const made = convertedAt(db)
+  if (made && isOutdated(made) && !quiet().includes(made.toISOString())) warnOld(made)
+  else if (check.doubts.length) remind()
+}
+
+const QUIET = 'cad.oldScans'
+/** Các bản chuyển cũ mà người dùng không muốn nhắc nữa, nhận theo lúc tạo vì tên file hay đổi. */
+function quiet(): string[] {
+  try {
+    const list = JSON.parse(localStorage.getItem(QUIET) ?? '[]')
+    return Array.isArray(list) ? list : []
+  } catch {
+    return []
+  }
+}
+
+/** File do pdf2cad đời cũ chuyển: thiếu nét, sai chữ nằm sẵn trong file, chỉ chuyển lại từ bản gốc mới hết. */
+function warnOld(made: Date) {
+  const then = (run?: () => void) => () => {
+    notice?.close()
+    run?.()
+  }
+  const forget = () => {
+    try {
+      localStorage.setItem(QUIET, JSON.stringify([...quiet(), made.toISOString()].slice(-200)))
+    } catch {
+      // Trình duyệt chặn lưu thì lần sau nhắc lại.
+    }
+  }
+  const text = `Bản vẽ này được chuyển từ PDF hoặc ảnh scan ngày ${made.toLocaleDateString('vi-VN')}, trước đợt sửa lớn của bộ chuyển. Bản cũ hay thiếu nét, gãy vòng tròn và sai chữ. Nên mở file gốc (PDF, TIF) để chuyển lại. Những chỗ bạn đã sửa trong file này sẽ không tự sang bản mới.`
+  notice = ElNotification({
+    type: 'warning',
+    title: 'File chuyển bằng bản cũ',
+    message: h('div', [
+      h('p', { style: 'margin: 0 0 8px' }, text),
+      h(ElButton, { size: 'small', type: 'primary', onClick: then(() => app().sendStringToExecute('open')) }, () => 'Mở file gốc'),
+      check.doubts.length ? h(ElButton, { size: 'small', onClick: then(() => !check.open && toggleCheck()) }, () => `Soát ${check.doubts.length} chữ`) : undefined,
+      h(ElButton, { size: 'small', text: true, onClick: then(forget) }, () => 'Không nhắc nữa')
+    ]),
+    duration: 0
+  })
 }
 
 let notice: { close(): void } | undefined

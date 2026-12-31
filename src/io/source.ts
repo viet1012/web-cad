@@ -3,7 +3,9 @@ import { AcDbDatabase, AcDbFileType } from '@mlightcad/data-model'
 import { keepEmbeddedBlocks } from './embedded'
 import { installDimensionDxf } from './dimensions'
 import { keepLayerStates } from './layerStates'
+import { dropLeftovers } from './leftovers'
 import { installOwnerRepair } from './owners'
+import { installSplines } from './splines'
 import { installTableDxf } from './tableDxf'
 import { padUnicode, withEncoding } from './unicode'
 import { installSolids } from '../solid/entity'
@@ -38,6 +40,7 @@ export function installReader({ remember = false } = {}) {
   installTableDxf()
   installDimensionDxf()
   installSolids()
+  installSplines()
   const read = AcDbDatabase.prototype.read
   AcDbDatabase.prototype.read = async function (this: AcDbDatabase, data, options, type = AcDbFileType.DXF) {
     if (data instanceof ArrayBuffer) {
@@ -50,6 +53,7 @@ export function installReader({ remember = false } = {}) {
         options = withEncoding(data, options ?? {})
       }
     }
+    dropLeftovers(this)
     await read.call(this, data, options, type)
     keepEmbeddedBlocks(this)
     keepLayerStates(this)

@@ -135,6 +135,7 @@ tính tỷ lệ theo số kích thước. Trình duyệt không chạy được 
 - `npm run dev` và `npm start` tự chuyển tiếp `/pdf2cad/api/` sang dịch vụ. Đặt app trên IIS, Nginx, Spring Boot thì phải tự cấu hình chuyển tiếp như vậy.
 - Chuyển xong hoặc bấm Dừng thì app xoá file và kết quả khỏi dịch vụ. Tên file vẫn còn trong nhật ký truy cập của pdf2cad.
 - Bản vừa chuyển tính là **chưa lưu**.
+- Mở DXF, DWG do pdf2cad chuyển trước ngày 08/12/2026 thì app nhắc chuyển lại từ file gốc, vì bản cũ hay thiếu nét và sai chữ. App nhận theo ngày tạo ghi trong file (mốc nằm ở `src/io/converted.ts`), nên máy chủ pdf2cad chưa cập nhật mà chuyển sau ngày đó thì không nhận ra được.
 - Chữ trên bản scan do máy đọc nên có thể sai. Mở xong là hiện bảng **Soát chữ máy đọc** (mở lại bằng `CHECKTEXT`, `CT`, hoặc Manage → Check scanned text):
   - Mỗi chữ có ảnh gốc cắt đúng chỗ. Enter là xác nhận hoặc lưu chữ vừa sửa rồi sang chữ kế, ↑ ↓ để chuyển, Undo để làm lại.
   - Hàng lỗ tròn hay bị đọc nhầm thành `0000`. Chọn một dòng như vậy thì có nút xoá cả loạt, Undo một lần là lấy lại đủ.
